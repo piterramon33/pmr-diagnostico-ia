@@ -86,12 +86,19 @@ docs/                    guía de deploy en Hostinger
 
 Requisitos: PHP 8.2 o superior (probado con 8.4). Los tests necesitan PHP 8.4 por PHPUnit 13; el sitio en producción funciona desde 8.2.
 
-1. **php.ini local.** Copiá `tools/php-dev.ini.example` como `tools/php-dev.ini` y ajustá `extension_dir`. Activa curl, openssl, mbstring, pdo_mysql, pdo_sqlite, gd y zip sin tocar tu instalación de PHP.
-2. **Certificados CA.** PHP en Windows no los trae. Extraelos de `composer.phar`:
+1. **php.ini local.** Copiá `tools/php-dev.ini.example` como `tools/php-dev.ini` y ajustá `extension_dir` y las rutas de `cacert.pem`. Activa curl, openssl, mbstring, pdo_mysql, pdo_sqlite, gd y zip sin tocar tu instalación de PHP.
+2. **Composer.** Descargá `composer.phar` en `tools/` y compará su SHA-256 con el publicado:
+   ```powershell
+   curl.exe -sSL -o tools/composer.phar https://getcomposer.org/download/latest-stable/composer.phar
+   ```
+   ```powershell
+   (Get-FileHash tools/composer.phar -Algorithm SHA256).Hash.ToLower(); curl.exe -sSL https://getcomposer.org/download/latest-stable/composer.phar.sha256sum
+   ```
+3. **Certificados CA.** PHP en Windows no los trae: sin ellos fallan Turnstile y la API de Claude en local. Extraelos de `composer.phar`:
    ```powershell
    php -r "copy('phar://'.realpath('tools/composer.phar').'/vendor/composer/ca-bundle/res/cacert.pem', 'tools/cacert.pem');"
    ```
-3. **Composer.** Descargá `composer.phar` en `tools/` (verificando el SHA-256 publicado en getcomposer.org) e instalá:
+   Después instalá las dependencias:
    ```powershell
    php -c tools/php-dev.ini tools/composer.phar install
    ```
