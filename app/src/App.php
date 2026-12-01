@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pmr\Diagnostico;
+
+/**
+ * Arma los objetos a partir de config/config.php. Un solo lugar con las decisiones de entorno:
+ * - El mock del LLM solo se permite con app.env = development.
+ * - La IP sale de REMOTE_ADDR (no se confía en cabeceras reenviadas, salvo CF-Connecting-IP
+ *   si se activa explícitamente porque el sitio está detrás de Cloudflare).
+ */
+final class App
+{
+    private ?\PDO $pdo = null;
+
+    /** @param array<string, mixed> $config */
+    public function __construct(private array $config, private string $rootDir)
+    {
+        if (($config['llm']['provider'] ?? '') === 'mock' && $this->env() !== 'development') {
+            throw new \RuntimeException('llm.provider = mock no está permitido fuera de app.env = development.');
+        }
+        if ($this->env() === 'production' && str_starts_with((string) ($config['app']['ip_salt'] ?? ''), 'CAMBIAR')) {
+            throw new \RuntimeException('Configurá app.ip_salt antes de usar el sitio en producción.');
+        }
+    }
+
+    public static function fromRoot(string $rootDir): self
+    {
+        $file = $rootDir . '/config/config.php';
+        if (!is_file($file)) {
+            throw new \RuntimeException('Falta config/config.php (copiá config/config.example.php).');
+        }
+        $config = require $file;
+        if (!is_array($config)) {
+            throw new \RuntimeException('config/config.php tiene que devolver un array.');
+        }
+        return new self($config, $rootDir);
+    }
+
+    public function env(): string
+    {
+        return (string) ($this->config['app']['env'] ?? 'production');
+    }
+
+    /** @return array<string, mixed> */
+    public function config(string $section): array
+    {
+        return (array) ($this->config[$section] ?? []);
+    }
+
+    public function pdo(): \PDO
+    {
+        if ($this->pdo === null) {
+            $db = $this->config('db');
+            $this->pdo = new \PDO((string) $db['dsn'], (string) ($db['user'] ?? ''), (string) ($db['password'] ?? ''), [
+                \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
+                \PDO::ATTR_EMULATE_PREPARES   => false,
+            ]);
+        }
+        return $this->pdo;
+    }
+
+    public function llm(): LlmClient
+    {
+        $llm = $this->config('llm');
+        if (($llm['provider'] ?? '') === 'mock') {
+            return MockLlmClient::fromFile($this->rootDir . '/app/dev/mock-diagnostico.json');
+        }
+        return new AnthropicClient(
+            (string) $llm['api_key'],
+            (string) ($llm['model'] ?? 'claude-haiku-5-5'),
+            (int) ($llm['timeout_seconds'] ?? 20),
+            (int) ($llm['max_tokens'] ?? 8000),
+            (string) ($llm['effort'] ?? 'low'),
+        );
+    }
+
+    public function notifier(): Notifier
+    {
+        $mail = $this->config('mail');
+        if (empty($mail['enabled']) || empty($mail['notify_to'])) {
+            return new NullNotifier();
+        }
+        return new SmtpNotifier($mail, (string) ($this->config['app']['base_url'] ?? ''));
+    }
+
+    public function controller(): DiagnosticoController
+    {
+        $app = $this->config('app');
+        $rl = $this->config('rate_limit');
+        $ts = $this->config('turnstile');
+        $llm = $this->llm();
+
+        return new DiagnosticoController(
+            new RateLimiter($this->pdo(), (int) ($rl['per_hour'] ?? 5), (int) ($rl['per_day'] ?? 20)),
+            new Turnstile((string) ($ts['secret_key'] ?? ''), (int) ($ts['timeout_seconds'] ?? 5)),
+            new InputValidator(),
+            new DiagnosisService($llm, (int) ($this->config['llm']['schema_retries'] ?? 1)),
+            new LeadRepository($this->pdo()),
+            $this->notifier(),
+            (string) $app['ip_salt'],
+            (string) ($app['consent_version'] ?? ''),
+            (string) ($app['booking_url'] ?? ''),
+            (int) ($app['max_body_bytes'] ?? 16384),
+            $llm->modelName(),
+        );
+    }
+
+    public function pdfRenderer(): PdfRenderer
+    {
+        return new PdfRenderer($this->config('brand'), (string) ($this->config['app']['booking_url'] ?? ''), $this->rootDir . '/storage');
+    }
+
+    public function clientIp(): string
+    {
+        if (!empty($this->config['app']['trust_cf_connecting_ip']) && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+            $ip = (string) $_SERVER['HTTP_CF_CONNECTING_IP'];
+            if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
+        return (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    }
+
+    /** Datos públicos que necesita el frontend (sin secretos). */
+    /** @return array<string, mixed> */
+    public function publicConfig(): array
+    {
+        return [
+            'questions'         => Questions::all(),
+            'turnstile_site_key' => (string) ($this->config['turnstile']['site_key'] ?? ''),
+            'booking_url'       => (string) ($this->config['app']['booking_url'] ?? ''),
+            'consent_version'   => (string) ($this->config['app']['consent_version'] ?? ''),
+            'brand'             => [
+                'name'          => (string) ($this->config['brand']['name'] ?? 'PMR-Studio'),
+                'contact_email' => (string) ($this->config['brand']['contact_email'] ?? ''),
+                'website'       => (string) ($this->config['brand']['website'] ?? ''),
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $body */
+    public static function sendJson(int $status, array $body): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+}

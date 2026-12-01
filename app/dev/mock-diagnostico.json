@@ -1,0 +1,53 @@
+{
+    "resumen": "[MODO DEMO, sin llamada al modelo] Es un negocio chico que ya usa WhatsApp y planillas, con trabajo manual entre la toma de pedidos y la operación. La mayor oportunidad está en ordenar ese paso manteniendo el trato personal con los clientes.",
+    "nivel_madurez": {
+        "nivel": 2,
+        "etiqueta": "Básico",
+        "justificacion": "Usan herramientas digitales comunes, pero no están conectadas entre sí y la información se copia a mano."
+    },
+    "oportunidades": [
+        {
+            "titulo": "Asistente que toma pedidos por WhatsApp",
+            "descripcion": "Un asistente arma el pedido, confirma datos de entrega y lo deja listo en la planilla de trabajo.",
+            "area": "atencion_cliente",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Catálogo con precios actualizados", "Zonas y horarios de entrega", "Ejemplos de pedidos reales anonimizados"],
+            "como_se_revisa": "Una persona confirma cada pedido antes de procesarlo durante el primer mes; si falta un dato, el asistente pregunta en vez de suponer.",
+            "impacto": "alto",
+            "esfuerzo": "medio",
+            "estimacion": "Rango estimado: 3 a 6 horas por semana menos de carga manual. Supuesto: la mitad de las horas declaradas se va en copiar pedidos."
+        },
+        {
+            "titulo": "Planilla de pedidos ordenada automáticamente",
+            "descripcion": "Los pedidos confirmados se ordenan solos por horario y zona, sin volver a tipearlos.",
+            "area": "stock_logistica",
+            "delegacion": "ia_sola",
+            "que_necesita": ["Formato fijo de la planilla", "Reglas de prioridad por horario"],
+            "como_se_revisa": "El encargado mira la planilla al inicio de cada turno y corrige a mano los casos raros.",
+            "impacto": "medio",
+            "esfuerzo": "bajo",
+            "estimacion": "Rango estimado: 1 a 2 horas por semana. Supuesto: hoy se reordena la planilla varias veces por turno."
+        },
+        {
+            "titulo": "Respuestas a consultas frecuentes",
+            "descripcion": "Respuestas preparadas para horarios, medios de pago y demoras, que la persona a cargo envía con un toque.",
+            "area": "atencion_cliente",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Lista de las 10 preguntas más comunes", "Tono con el que hablan hoy con sus clientes"],
+            "como_se_revisa": "La persona elige y ajusta la respuesta antes de mandarla.",
+            "impacto": "medio",
+            "esfuerzo": "bajo",
+            "estimacion": "Sin base para estimar todavía. Supuesto: hay que medir cuántas consultas repetidas llegan por día."
+        }
+    ],
+    "riesgos": [
+        {"riesgo": "Un pedido mal interpretado llega mal a la operación.", "mitigacion": "Confirmación humana de cada pedido al principio y resumen al cliente."},
+        {"riesgo": "Los clientes no saben que les responde un asistente.", "mitigacion": "Avisarlo en el primer mensaje y ofrecer siempre hablar con una persona."}
+    ],
+    "queda_en_manos_humanas": ["Reclamos y cambios de último momento", "Precios y promociones", "Pedidos especiales"],
+    "proximo_paso": {
+        "titulo": "Piloto de toma de pedidos por WhatsApp",
+        "descripcion": "Probar durante 30 días el asistente en un solo turno, con confirmación humana, y medir pedidos tomados sin copiar a mano y errores."
+    },
+    "aviso": "Diagnóstico preliminar de demostración. Las cifras son estimaciones con su supuesto, no compromisos de ahorro."
+}
