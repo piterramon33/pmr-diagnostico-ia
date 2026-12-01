@@ -1,0 +1,16 @@
+{
+    "rubro": "industria",
+    "empleados": "51_200",
+    "herramientas": ["excel", "erp", "email", "facturacion"],
+    "proceso_repetitivo": "Las órdenes de compra llegan por email en PDF; alguien las carga a mano en el ERP y después las concilia con los remitos.",
+    "horas_perdidas": "21_40",
+    "objetivo": "reducir_errores",
+    "presupuesto": "1500_5000",
+    "canal_contacto": "videollamada",
+    "nombre": "Martín Ejemplo",
+    "email": "martin@example.com",
+    "whatsapp": "",
+    "empresa": "Metalúrgica Demo S.A.",
+    "consentimiento_datos": true,
+    "consentimiento_contacto": true
+}

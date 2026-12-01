@@ -1,0 +1,54 @@
+{
+    "resumen": "Es una industria mediana con ERP, facturación y planillas, donde el cuello de botella es la carga manual de órdenes de compra que llegan en PDF por email. Hay buena base de datos para automatizar la lectura de documentos con revisión humana y reducir errores en la conciliación con remitos.",
+    "nivel_madurez": {
+        "nivel": 3,
+        "etiqueta": "En desarrollo",
+        "justificacion": "Ya tienen ERP y sistema de facturación, pero la entrada de datos desde email y la conciliación siguen dependiendo de planillas y carga manual."
+    },
+    "oportunidades": [
+        {
+            "titulo": "Lectura automática de órdenes de compra en PDF",
+            "descripcion": "Un proceso lee cada PDF que llega al buzón de compras, extrae cliente, ítems y cantidades, y deja un borrador listo para aprobar en el ERP.",
+            "area": "administracion",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Muestras de 30 a 50 órdenes reales de distintos clientes", "Códigos de producto del ERP", "Reglas para unidades y equivalencias"],
+            "como_se_revisa": "Un administrativo aprueba cada borrador; los campos con baja confianza se marcan en amarillo y las órdenes de clientes nuevos se revisan completas.",
+            "impacto": "alto",
+            "esfuerzo": "medio",
+            "estimacion": "Rango estimado: 8 a 20 horas por semana menos de carga. Supuesto: entre un tercio y la mitad de las 21 a 40 horas declaradas son de tipeo de órdenes."
+        },
+        {
+            "titulo": "Conciliación de órdenes con remitos",
+            "descripcion": "Comparar automáticamente cada orden con su remito y listar solo las diferencias de cantidades o productos para que alguien las resuelva.",
+            "area": "stock_logistica",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Exportación de remitos del ERP", "Criterio de tolerancia aceptado por el área"],
+            "como_se_revisa": "El responsable de depósito revisa el listado de diferencias a diario; si una diferencia no se explica, se marca para auditoría.",
+            "impacto": "alto",
+            "esfuerzo": "medio",
+            "estimacion": "Rango estimado: reducción de diferencias no detectadas a definir tras un mes de medición. Supuesto: hoy no se registra cuántas diferencias se escapan."
+        },
+        {
+            "titulo": "Tablero semanal de compras y desvíos",
+            "descripcion": "Un resumen semanal con volumen de órdenes, demoras y desvíos más frecuentes para que la dirección decida con datos.",
+            "area": "direccion",
+            "delegacion": "ia_sola",
+            "que_necesita": ["Acceso de solo lectura a tablas del ERP", "Indicadores que la dirección quiere ver"],
+            "como_se_revisa": "Gerencia valida el tablero las primeras cuatro semanas contra los números del ERP antes de usarlo para decidir.",
+            "impacto": "medio",
+            "esfuerzo": "bajo",
+            "estimacion": "Sin base para estimar ahorro todavía. Supuesto: el valor está en detectar desvíos antes, no en horas."
+        }
+    ],
+    "riesgos": [
+        {"riesgo": "Una orden mal leída se carga con cantidades equivocadas.", "mitigacion": "Aprobación humana obligatoria y alertas en campos de baja confianza."},
+        {"riesgo": "Documentos con datos comerciales sensibles circulan por un servicio externo.", "mitigacion": "Acordar con el proveedor el tratamiento de datos y limitar el acceso al buzón de compras."},
+        {"riesgo": "Dependencia de un formato de PDF que el cliente puede cambiar.", "mitigacion": "Monitorear el porcentaje de órdenes que requieren corrección y ajustar cuando sube."}
+    ],
+    "queda_en_manos_humanas": ["Aprobación final de cada orden en el ERP", "Negociación de precios y condiciones", "Resolución de diferencias con clientes y proveedores"],
+    "proximo_paso": {
+        "titulo": "Piloto de lectura de órdenes en PDF",
+        "descripcion": "Automatizar la lectura de órdenes de los 3 clientes con más volumen durante 30 días, con aprobación humana, y medir tiempo de carga y errores corregidos."
+    },
+    "aviso": "Diagnóstico preliminar hecho solo con las respuestas del formulario. Los rangos son estimaciones con supuestos explícitos y se ajustan con datos reales."
+}

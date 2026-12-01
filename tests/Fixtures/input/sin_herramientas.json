@@ -1,0 +1,16 @@
+{
+    "rubro": "comercio",
+    "empleados": "1_5",
+    "herramientas": ["ninguna"],
+    "proceso_repetitivo": "Anotamos en un cuaderno las ventas fiadas y lo que falta reponer del stock de la ferretería.",
+    "horas_perdidas": "0_5",
+    "objetivo": "ordenar_info",
+    "presupuesto": "no_definido",
+    "canal_contacto": "llamada",
+    "nombre": "Rosa Prueba",
+    "email": "rosa@example.com",
+    "whatsapp": "011 5555-0003",
+    "empresa": "",
+    "consentimiento_datos": true,
+    "consentimiento_contacto": true
+}

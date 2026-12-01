@@ -1,0 +1,53 @@
+{
+    "resumen": "Es un comercio chico que hoy trabaja todo en papel. Antes de pensar en inteligencia artificial conviene dar un primer paso digital simple: registrar ventas fiadas y faltantes de stock en una herramienta ordenada. Con eso, más adelante, se pueden sumar recordatorios y sugerencias de compra.",
+    "nivel_madurez": {
+        "nivel": 1,
+        "etiqueta": "Inicial",
+        "justificacion": "No usan herramientas digitales; la información del negocio está en cuadernos y depende de la memoria de quien atiende."
+    },
+    "oportunidades": [
+        {
+            "titulo": "Registro digital de ventas fiadas",
+            "descripcion": "Una planilla o app simple en el celular para anotar fiados con fecha, monto y cliente, con total por cliente siempre a la vista.",
+            "area": "administracion",
+            "delegacion": "humano",
+            "que_necesita": ["Lista actual de clientes con fiado", "Una persona responsable de cargar cada venta"],
+            "como_se_revisa": "Al cierre de cada semana se compara el total de la planilla con el cuaderno durante el primer mes.",
+            "impacto": "alto",
+            "esfuerzo": "bajo",
+            "estimacion": "Sin base para estimar horas todavía. Supuesto: el beneficio principal es no perder fiados, no ahorrar tiempo."
+        },
+        {
+            "titulo": "Lista de faltantes para reponer",
+            "descripcion": "Anotar los faltantes en una lista compartida que después se ordena por proveedor para hacer el pedido de compra.",
+            "area": "stock_logistica",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Lista de proveedores y qué vende cada uno", "Costumbre de anotar el faltante en el momento"],
+            "como_se_revisa": "Quien hace el pedido revisa la lista ordenada antes de enviarla al proveedor.",
+            "impacto": "medio",
+            "esfuerzo": "bajo",
+            "estimacion": "Rango estimado: 1 a 2 horas por semana. Supuesto: hoy se arma el pedido releyendo el cuaderno."
+        },
+        {
+            "titulo": "Recordatorios de cobro de fiados",
+            "descripcion": "Una vez digitalizado el registro, mensajes de recordatorio preparados para que el dueño los envíe cuando corresponda.",
+            "area": "atencion_cliente",
+            "delegacion": "ia_con_revision",
+            "que_necesita": ["Registro de fiados ya digitalizado", "Tono con el que quieren recordar las deudas"],
+            "como_se_revisa": "El dueño lee y decide cada envío; nunca se manda un recordatorio automático sin su aprobación.",
+            "impacto": "medio",
+            "esfuerzo": "medio",
+            "estimacion": "Sin base para estimar todavía. Supuesto: depende de cuántos fiados vencidos haya por mes."
+        }
+    ],
+    "riesgos": [
+        {"riesgo": "La planilla deja de usarse y se vuelve al cuaderno.", "mitigacion": "Empezar con una sola tarea, simple, y revisar el hábito cada semana."},
+        {"riesgo": "Un recordatorio de deuda molesta a un cliente habitual.", "mitigacion": "Que la decisión de enviar sea siempre del dueño y con un tono cordial."}
+    ],
+    "queda_en_manos_humanas": ["Decidir a quién se le fía", "Cobranzas y acuerdos con clientes", "Elección de proveedores y precios"],
+    "proximo_paso": {
+        "titulo": "Digitalizar el cuaderno de fiados",
+        "descripcion": "Armar en una semana un registro simple en el celular, cargar los fiados actuales y usarlo 30 días; medir si coincide con el cuaderno y si se usa todos los días."
+    },
+    "aviso": "Diagnóstico preliminar basado solo en las respuestas del formulario. Cualquier cifra es una estimación con su supuesto y debe validarse con datos del negocio."
+}
