@@ -1,0 +1,16 @@
+{
+    "rubro": "gastronomia",
+    "empleados": "1_5",
+    "herramientas": ["whatsapp", "excel"],
+    "proceso_repetitivo": "Tomamos los pedidos por WhatsApp y los pasamos a mano a una planilla para la cocina y el delivery.",
+    "horas_perdidas": "6_10",
+    "objetivo": "mejorar_atencion",
+    "presupuesto": "menos_500",
+    "canal_contacto": "whatsapp",
+    "nombre": "Laura Ficticia",
+    "email": "laura@example.com",
+    "whatsapp": "+54 9 11 5555 0001",
+    "empresa": "Rotisería de Prueba",
+    "consentimiento_datos": true,
+    "consentimiento_contacto": true
+}
