@@ -19,6 +19,7 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+.claude/
 .vscode/
 .idea/
 *.log
