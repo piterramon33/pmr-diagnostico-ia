@@ -25,6 +25,8 @@ return [
         'pdf_ttl_days'    => 30,
         // Tamaño máximo del cuerpo del POST, en bytes.
         'max_body_bytes'  => 16384,
+        // true SOLO si el sitio está detrás del proxy de Cloudflare (usa CF-Connecting-IP para el límite por IP).
+        'trust_cf_connecting_ip' => false,
     ],
 
     'llm' => [
