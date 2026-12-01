@@ -1,0 +1,3 @@
+# Esta carpeta NO debe ser accesible desde la web. Si por error quedó dentro de
+# public_html, esto bloquea el acceso (Apache 2.4 / LiteSpeed).
+Require all denied
