@@ -1,0 +1,35 @@
+{
+    "name": "pmr-studio/diagnostico-ia-pyme",
+    "description": "Herramienta web de diagnóstico preliminar de IA para pymes (marco 4D). PHP + MySQL + Dompdf.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "dompdf/dompdf": "^3.1",
+        "phpmailer/phpmailer": "^7.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Pmr\\Diagnostico\\": "app/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Pmr\\Diagnostico\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.4"
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

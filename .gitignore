@@ -1,0 +1,24 @@
+# Secretos y configuración local
+/config/config.php
+/tools/php-dev.ini
+/tools/composer.phar
+
+# Dependencias (en Hostinger se sube vendor/ ya armado, pero no va al repo)
+/vendor/
+
+# Archivos generados en ejecución
+/storage/*
+!/storage/.gitkeep
+
+# Tests y herramientas
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+.env

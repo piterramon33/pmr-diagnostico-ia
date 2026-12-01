@@ -1,0 +1,16 @@
+; php.ini local SOLO para desarrollo en Windows.
+; Copialo como tools/php-dev.ini (está en .gitignore) y ajustá extension_dir
+; a la carpeta "ext" de tu instalación de PHP. Uso:
+;   php -c tools/php-dev.ini vendor/bin/phpunit
+;   php -c tools/php-dev.ini tools/composer.phar install
+extension_dir="C:\ruta\a\php\ext"
+extension=openssl
+extension=curl
+extension=mbstring
+extension=pdo_mysql
+extension=pdo_sqlite
+extension=fileinfo
+extension=gd
+extension=zip
+memory_limit=512M
+date.timezone=America/Argentina/Buenos_Aires
