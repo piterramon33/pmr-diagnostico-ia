@@ -32,8 +32,11 @@ return [
         'provider'        => 'anthropic',
         'api_key'         => '',
         'model'           => 'claude-haiku-5-5',
+        // Timeout de la llamada al modelo. Dejar margen bajo el max_execution_time del hosting (suele ser 30 s).
         'timeout_seconds' => 20,
-        'max_tokens'      => 2500,
+        'max_tokens'      => 8000,
+        // Esfuerzo de razonamiento: 'low' es rápido y alcanza para este JSON. Subir a 'medium' si la calidad no convence.
+        'effort'          => 'low',
         // Reintentos si la respuesta no cumple el esquema (no se reintenta ante timeout).
         'schema_retries'  => 1,
     ],
