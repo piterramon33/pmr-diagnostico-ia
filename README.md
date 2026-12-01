@@ -54,10 +54,11 @@ docs/        → Hostinger deployment guide
 
 ## Local development (Windows + PowerShell)
 
-1. Copy `tools/php-dev.ini.example` to `tools/php-dev.ini` and set `extension_dir`. Then extract the CA bundle from `composer.phar` (see the comment in that file).
-2. `php -c tools/php-dev.ini tools/composer.phar install`. If the project lives in OneDrive, make `vendor/` a junction to a folder outside OneDrive.
-3. Copy `config/config.example.php` to `config/config.php` and set `app.env = 'development'`, `llm.provider = 'mock'`, a `sqlite:` DSN and Cloudflare's Turnstile **test keys**.
-4. Run the site with `php -c tools/php-dev.ini -S 127.0.0.1:8765 -t public`.
+1. Copy `tools/php-dev.ini.example` to `tools/php-dev.ini` and set `extension_dir` and the `cacert.pem` paths.
+2. Download `composer.phar` into `tools/` from getcomposer.org and check its published SHA-256. Then extract the CA bundle from it (Windows PHP ships without one; see the comment in `php-dev.ini.example`).
+3. `php -c tools/php-dev.ini tools/composer.phar install`. If the project lives in OneDrive, make `vendor/` a junction to a folder outside OneDrive.
+4. Copy `config/config.example.php` to `config/config.php` and set `app.env = 'development'`, `llm.provider = 'mock'`, a `sqlite:` DSN and Cloudflare's Turnstile **test keys**.
+5. Run the site with `php -c tools/php-dev.ini -S 127.0.0.1:8765 -t public`.
 
 ### Tests
 

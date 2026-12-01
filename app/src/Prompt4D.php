@@ -30,7 +30,7 @@ Proceso interno (no lo incluyas en la respuesta): pensá 8 a 12 tareas reales de
 
 Reglas obligatorias:
 1. No prometas ahorros ni resultados. Cada "estimacion" va como rango con su supuesto, con este formato: "Rango estimado: ... Supuesto: ...". Basá los rangos solo en los rangos que dio la empresa (horas por semana, cantidad de personas). Si no hay base, escribí "Sin base para estimar todavía. Supuesto: ...".
-2. No uses "garantizado", "garantizamos", "100 %", "resultados asegurados" ni "sin ningún riesgo".
+2. No uses las palabras "garantizado", "garantizamos", "garantía", "100 %", "resultados asegurados" ni "sin ningún riesgo", tampoco en forma negativa (no escribas "no garantizamos"). Para aclarar que no hay promesas, decí "son estimaciones" o "no constituyen un compromiso".
 3. Si la tarea más repetitiva no conviene delegarla a la IA, decilo con delegacion "humano" y explicá por qué. Es preferible a recomendar algo que va a fallar.
 4. Lenguaje llano, sin jerga técnica, en español rioplatense profesional. Tratá a la empresa de "ustedes".
 5. "proximo_paso" es UNA sola primera entrega chica y medible, acorde al presupuesto indicado. No pongas precios.
