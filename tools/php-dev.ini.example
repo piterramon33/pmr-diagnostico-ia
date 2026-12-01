@@ -14,3 +14,8 @@ extension=gd
 extension=zip
 memory_limit=512M
 date.timezone=America/Argentina/Buenos_Aires
+; PHP en Windows no trae certificados CA: sin esto fallan Turnstile y la API de Claude en local.
+; Podés extraer el cacert.pem de composer.phar:
+;   php -r "copy('phar://'.realpath('tools/composer.phar').'/vendor/composer/ca-bundle/res/cacert.pem', 'tools/cacert.pem');"
+curl.cainfo="C:\ruta\al\proyecto\tools\cacert.pem"
+openssl.cafile="C:\ruta\al\proyecto\tools\cacert.pem"

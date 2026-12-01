@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Diagnóstico IA para pymes · PMR-Studio</title>
+    <meta name="description" content="Diagnóstico preliminar y gratuito de oportunidades de inteligencia artificial para tu pyme, en 8 preguntas.">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/app.js" defer></script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="wrap">
+        <span class="brand">PMR<span class="brand-accent">-Studio</span></span>
+        <span class="tagline">Software a medida para pymes</span>
+    </div>
+</header>
+
+<main class="wrap">
+    <section class="hero">
+        <h1>¿Dónde le puede servir la IA a tu pyme?</h1>
+        <p>Respondé 8 preguntas y recibí un diagnóstico preliminar con 3 oportunidades concretas, sus riesgos y un primer paso. Tarda unos 3 minutos. No pedimos datos financieros ni de tus clientes.</p>
+    </section>
+
+    <noscript><p class="alert alert-error">Esta herramienta necesita JavaScript activado.</p></noscript>
+
+    <form id="form" class="card" novalidate hidden>
+        <div id="questions"></div>
+
+        <fieldset class="group">
+            <legend>Tus datos de contacto</legend>
+            <div class="field">
+                <label for="nombre">Nombre</label>
+                <input id="nombre" name="nombre" type="text" maxlength="80" autocomplete="name" required>
+                <p class="error" data-error-for="nombre"></p>
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" maxlength="160" autocomplete="email" required>
+                <p class="error" data-error-for="email"></p>
+            </div>
+            <div class="field">
+                <label for="whatsapp">WhatsApp o teléfono <span class="hint">(obligatorio si elegiste WhatsApp o llamada)</span></label>
+                <input id="whatsapp" name="whatsapp" type="tel" maxlength="20" autocomplete="tel">
+                <p class="error" data-error-for="whatsapp"></p>
+            </div>
+            <div class="field">
+                <label for="empresa">Empresa <span class="hint">(opcional)</span></label>
+                <input id="empresa" name="empresa" type="text" maxlength="100" autocomplete="organization">
+                <p class="error" data-error-for="empresa"></p>
+            </div>
+        </fieldset>
+
+        <fieldset class="group consent">
+            <legend>Consentimiento</legend>
+            <label class="check">
+                <input type="checkbox" id="consentimiento_datos" name="consentimiento_datos">
+                <span>Acepto que <strong class="js-brand">PMR-Studio</strong> trate los datos de este formulario para generar el diagnóstico y guardarlos como contacto comercial, de acuerdo con la Ley 25.326 de Protección de Datos Personales.</span>
+            </label>
+            <p class="error" data-error-for="consentimiento_datos"></p>
+            <label class="check">
+                <input type="checkbox" id="consentimiento_contacto" name="consentimiento_contacto">
+                <span>Acepto que <strong class="js-brand">PMR-Studio</strong> me contacte por el canal que elegí para conversar sobre el diagnóstico.</span>
+            </label>
+            <p class="error" data-error-for="consentimiento_contacto"></p>
+
+            <details class="legal">
+                <summary>Cómo tratamos tus datos</summary>
+                <p>Responsable: <span class="js-brand">PMR-Studio</span> (<span class="js-contact">contacto en el sitio</span>). Usamos tus respuestas para generar este diagnóstico y tus datos de contacto para responderte. No los vendemos ni los cedemos a terceros con fines comerciales.</p>
+                <p>Las respuestas sobre tu negocio (no tu nombre, email ni teléfono) se procesan con un proveedor de inteligencia artificial para redactar el diagnóstico.</p>
+                <p>Podés pedir el acceso, la rectificación o la supresión de tus datos escribiendo a <span class="js-contact">nuestro email de contacto</span>.</p>
+                <p>El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto, conforme lo establecido en el artículo 14, inciso 3 de la Ley N° 25.326. La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
+            </details>
+        </fieldset>
+
+        <div id="turnstile" class="turnstile"></div>
+        <p class="error" data-error-for="captcha"></p>
+
+        <div id="form-alert" class="alert alert-error" role="alert" hidden></div>
+
+        <button type="submit" id="submit" class="btn btn-primary">Generar mi diagnóstico</button>
+        <p class="hint center">El resultado es un diagnóstico preliminar con estimaciones, no una promesa de resultados.</p>
+    </form>
+
+    <section id="loading" class="card center" hidden aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Estamos armando tu diagnóstico. Puede tardar hasta 30 segundos…</p>
+    </section>
+
+    <section id="result" class="result" hidden aria-live="polite"></section>
+
+    <p id="boot-error" class="alert alert-error" hidden>No pudimos cargar el formulario. Recargá la página en unos minutos.</p>
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <span class="js-brand">PMR-Studio</span> · Diagnóstico preliminar automatizado. Las cifras son estimaciones orientativas.
+    </div>
+</footer>
+</body>
+</html>
