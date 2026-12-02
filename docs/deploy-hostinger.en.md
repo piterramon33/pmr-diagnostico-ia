@@ -16,6 +16,8 @@ This guide assumes shared hosting **without SSH**. With SSH you can run `compose
     └── storage/              ← writable (Dompdf cache)
 ```
 
+**Subdomain** (recommended when the domain already hosts a site): Hostinger puts a subdomain's folder inside `public_html` (e.g. `public_html/diagnostico/`). Keep `pmr-diagnostico/` next to `public_html/` and build with `tools\build-deploy.ps1 -Depth 2 -Zip` so `app-path.php` points two levels up.
+
 ## Steps
 
 1. **PHP:** in hPanel → *Advanced → PHP Configuration*, select **PHP 8.2+** with `curl`, `mbstring`, `pdo_mysql`, `dom`, `gd` and `openssl` enabled.
