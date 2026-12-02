@@ -11,11 +11,22 @@
 
   Por defecto se arma fuera de OneDrive (OneDrive bloquea archivos de vendor/ mientras sincroniza).
 
+.PARAMETER Depth
+  Cuántas carpetas hay entre la raíz pública y la carpeta del dominio.
+  1 = dominio entero (public_html/), 2 = subdominio o subcarpeta (public_html/diagnostico/).
+
+.PARAMETER Zip
+  Además genera public.zip y pmr-diagnostico.zip para subir con el Administrador de archivos.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\build-deploy.ps1
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File tools\build-deploy.ps1 -Depth 2 -Zip
 #>
 param(
-    [string]$Out = (Join-Path $env:LOCALAPPDATA 'pmr-diagnostico-dist')
+    [string]$Out = (Join-Path $env:LOCALAPPDATA 'pmr-diagnostico-dist'),
+    [ValidateRange(1, 5)][int]$Depth = 1,
+    [switch]$Zip
 )
 $ErrorActionPreference = 'Stop'
 
@@ -41,12 +52,34 @@ Copy-Item (Join-Path $root 'config\config.example.php') (Join-Path $priv 'config
 Remove-Item -Recurse -Force (Join-Path $priv 'app\dev')
 
 # En Hostinger, app/ queda en la carpeta hermana de public_html.
-$appPath = "<?php`n// Generado por tools/build-deploy.ps1`nreturn __DIR__ . '/../pmr-diagnostico/app';`n"
+$up = '/..' * $Depth
+$appPath = "<?php`n// Generado por tools/build-deploy.ps1 (-Depth $Depth)`nreturn __DIR__ . '$up/pmr-diagnostico/app';`n"
 [System.IO.File]::WriteAllText((Join-Path $pub 'app-path.php'), $appPath)
 
 & php -c $ini $composer install --no-dev --optimize-autoloader --no-interaction --no-progress --working-dir $priv
 if ($LASTEXITCODE -ne 0) { throw 'composer install falló' }
 Remove-Item (Join-Path $priv 'composer.json'), (Join-Path $priv 'composer.lock')
+
+if ($Zip) {
+    # Compress-Archive de PowerShell 5.1 guarda las rutas con "\", que en Linux (Hostinger)
+    # se descomprimen como nombres de archivo y no como carpetas. Se arma el zip a mano con "/".
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    function New-LinuxZip([string]$SourceDir, [string]$ZipPath, [string]$Prefix) {
+        if (Test-Path $ZipPath) { Remove-Item $ZipPath }
+        $zip = [System.IO.Compression.ZipFile]::Open($ZipPath, 'Create')
+        try {
+            $base = (Resolve-Path $SourceDir).Path.TrimEnd('\') + '\'
+            Get-ChildItem $SourceDir -Recurse -Force -File | ForEach-Object {
+                $rel = $Prefix + $_.FullName.Substring($base.Length).Replace('\', '/')
+                [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, 'Optimal')
+            }
+        } finally { $zip.Dispose() }
+    }
+    New-LinuxZip $pub (Join-Path $Out 'public.zip') ''
+    New-LinuxZip $priv (Join-Path $Out 'pmr-diagnostico.zip') 'pmr-diagnostico/'
+    Write-Host "Zips: $Out\public.zip y $Out\pmr-diagnostico.zip"
+}
 
 Write-Host ""
 Write-Host "Listo: $Out"

@@ -19,6 +19,23 @@ Esta guía supone un hosting compartido **sin SSH**. Si tenés SSH, en el paso 2
     └── database/schema.sql
 ```
 
+### En un subdominio (recomendado si el dominio ya tiene un sitio)
+
+En Hostinger la carpeta de un subdominio queda dentro de `public_html`, así que hay un nivel más:
+
+```
+/home/uXXXXXXX/domains/tu-dominio.com/
+├── public_html/              ← tu sitio actual (no se toca)
+│   └── diagnostico/          ← raíz del subdominio diagnostico.tu-dominio.com
+└── pmr-diagnostico/          ← FUERA de public_html
+```
+
+Armá el paquete con `-Depth 2 -Zip` para que `app-path.php` apunte dos niveles arriba:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-deploy.ps1 -Depth 2 -Zip
+```
+
 ## Pasos
 
 1. **PHP.** En hPanel → *Avanzado → Configuración de PHP*, elegí **PHP 8.2 o superior** y verificá que estén activas `curl`, `mbstring`, `pdo_mysql`, `dom`, `gd` y `openssl`.
