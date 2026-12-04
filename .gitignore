@@ -3,6 +3,7 @@
 /tools/php-dev.ini
 /tools/composer.phar
 /tools/cacert.pem
+/tools/deploy.config.psd1
 
 # Dependencias (en Hostinger se sube vendor/ ya armado, pero no va al repo)
 /vendor/
