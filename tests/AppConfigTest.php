@@ -32,6 +32,15 @@ final class AppConfigTest extends TestCase
         new App($c, dirname(__DIR__));
     }
 
+    public function testElEsquemaSeParteEnDosCreateTable(): void
+    {
+        $stmts = App::schemaStatements((string) file_get_contents(dirname(__DIR__) . '/database/schema.sql'));
+        $this->assertCount(2, $stmts);
+        $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS leads', $stmts[0]);
+        $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS rate_limits', $stmts[1]);
+        $this->assertStringContainsString('pdf_token_hash', $stmts[0]);
+    }
+
     public function testLaConfigPublicaNoExponeSecretos(): void
     {
         $c = self::config();

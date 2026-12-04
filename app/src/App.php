@@ -58,8 +58,43 @@ final class App
                 \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
                 \PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
+            $this->ensureSchema($this->pdo);
         }
         return $this->pdo;
+    }
+
+    /**
+     * Crea las tablas (CREATE TABLE IF NOT EXISTS de database/schema.sql) la primera vez
+     * que se conecta a MySQL, así no hace falta importar el esquema a mano.
+     * Deja una marca en storage/ para no repetirlo en cada pedido.
+     */
+    private function ensureSchema(\PDO $pdo): void
+    {
+        if ($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+            return;
+        }
+        $flag = $this->rootDir . '/storage/.schema-ok';
+        if (is_file($flag)) {
+            return;
+        }
+        $sql = @file_get_contents($this->rootDir . '/database/schema.sql');
+        if ($sql === false) {
+            return;
+        }
+        foreach (self::schemaStatements($sql) as $statement) {
+            $pdo->exec($statement);
+        }
+        if (!is_dir(dirname($flag))) {
+            @mkdir(dirname($flag), 0775, true);
+        }
+        @file_put_contents($flag, date('c'));
+    }
+
+    /** @return list<string> sentencias SQL sin comentarios de línea completa */
+    public static function schemaStatements(string $sql): array
+    {
+        $sql = (string) preg_replace('/^\s*--.*$/m', '', $sql);
+        return array_values(array_filter(array_map('trim', explode(';', $sql)), fn (string $s) => $s !== ''));
     }
 
     public function llm(): LlmClient
