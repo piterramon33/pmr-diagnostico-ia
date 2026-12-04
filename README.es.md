@@ -105,7 +105,7 @@ Requisitos: PHP 8.2 o superior (probado con 8.4). Los tests necesitan PHP 8.4 po
    > Si el proyecto está dentro de OneDrive, OneDrive puede bloquear archivos de `vendor/` mientras sincroniza. La solución es que `vendor/` sea un *junction* a una carpeta fuera de OneDrive:
    > `New-Item -ItemType Junction -Path vendor -Target "$env:LOCALAPPDATA\pmr-diagnostico-vendor"`
 4. **Configuración de desarrollo.** Copiá `config/config.example.php` como `config/config.php` y usá:
-   `app.env = 'development'`, `llm.provider = 'mock'` (sin gastar tokens), un DSN `sqlite:` y las **claves de prueba de Turnstile** (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`). Creá las tablas con `tests/Fixtures/schema.sqlite.sql`.
+   `app.env = 'development'`, `llm.provider = 'mock'` (sin gastar tokens), un DSN `sqlite:` y las **claves de prueba de Turnstile** (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`). Las tablas se crean solas la primera vez que la app se conecta a la base.
 5. **Levantar el sitio:**
    ```powershell
    php -c tools/php-dev.ini -S 127.0.0.1:8765 -t public

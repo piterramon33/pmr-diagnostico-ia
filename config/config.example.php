@@ -44,6 +44,8 @@ return [
     ],
 
     'db' => [
+        // MySQL (recomendado). Alternativa sin servidor de base: 'dsn' => 'sqlite'
+        // (archivo storage/diagnostico.sqlite, fuera de public_html). Las tablas se crean solas.
         'dsn'      => 'mysql:host=localhost;dbname=NOMBRE_BASE;charset=utf8mb4',
         'user'     => '',
         'password' => '',
