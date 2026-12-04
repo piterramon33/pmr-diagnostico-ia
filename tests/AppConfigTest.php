@@ -41,6 +41,25 @@ final class AppConfigTest extends TestCase
         $this->assertStringContainsString('pdf_token_hash', $stmts[0]);
     }
 
+    public function testConDsnSqliteCreaLaCarpetaYLasTablasSolas(): void
+    {
+        $root = sys_get_temp_dir() . '/pmr-app-' . bin2hex(random_bytes(4));
+        mkdir($root . '/database', 0777, true);
+        copy(dirname(__DIR__) . '/database/schema.sqlite.sql', $root . '/database/schema.sqlite.sql');
+        $c = self::config();
+        $c['db'] = ['dsn' => 'sqlite', 'user' => '', 'password' => ''];
+
+        $pdo = (new App($c, $root))->pdo();
+
+        $this->assertFileExists($root . '/storage/diagnostico.sqlite');
+        $tablas = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")->fetchAll(\PDO::FETCH_COLUMN);
+        $this->assertContains('leads', $tablas);
+        $this->assertContains('rate_limits', $tablas);
+
+        // Una segunda conexión sobre el mismo archivo no falla (IF NOT EXISTS).
+        (new App($c, $root))->pdo();
+    }
+
     public function testLaConfigPublicaNoExponeSecretos(): void
     {
         $c = self::config();
