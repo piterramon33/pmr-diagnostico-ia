@@ -41,6 +41,10 @@ This guide assumes shared hosting **without SSH**. With SSH you can run `compose
    - Check that the notification email arrives, that a row appears in `leads` and that the PDF downloads.
    - Check that `/app-path.php` returns 403.
 
+**Updating over SSH:** with SSH enabled (Business/Cloud plans), add an SSH key in hPanel → *Advanced → SSH Access*, copy `tools/deploy.config.example.psd1` to the git-ignored `tools/deploy.config.psd1`, and run `tools\deploy-ssh.ps1` (`-WithVendor` when Composer dependencies change). It never touches `config.php`, `storage/` or `app-path.php`.
+
+**Database:** tables are created automatically. If no MySQL database is available, set `'dsn' => 'sqlite'` in `config.php`; the file lives in `pmr-diagnostico/storage/`, outside `public_html`.
+
 **Behind Cloudflare's proxy?** Set `app.trust_cf_connecting_ip` to `true` so rate limiting uses the visitor's real IP. Only enable it when the site is actually behind Cloudflare.
 
 **Execution time:** the model call times out after 20 s (`llm.timeout_seconds`) and may be retried once if the output fails the schema. On plans with a 30 s `max_execution_time`, lower the timeout to 12–15 s or set `llm.schema_retries` to 0.
