@@ -35,7 +35,7 @@ final class DiagnosticoControllerTest extends TestCase
     {
         $this->pdo = new \PDO('sqlite::memory:');
         $this->pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $this->pdo->exec((string) file_get_contents(__DIR__ . '/Fixtures/schema.sqlite.sql'));
+        $this->pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/schema.sqlite.sql'));
         $this->notifier = new NullNotifier();
     }
 

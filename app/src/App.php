@@ -53,10 +53,12 @@ final class App
     {
         if ($this->pdo === null) {
             $db = $this->config('db');
-            $this->pdo = new \PDO((string) $db['dsn'], (string) ($db['user'] ?? ''), (string) ($db['password'] ?? ''), [
+            $dsn = $this->dsn((string) ($db['dsn'] ?? ''));
+            $this->pdo = new \PDO($dsn, (string) ($db['user'] ?? ''), (string) ($db['password'] ?? ''), [
                 \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
                 \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
                 \PDO::ATTR_EMULATE_PREPARES   => false,
+                \PDO::ATTR_TIMEOUT            => 5,
             ]);
             $this->ensureSchema($this->pdo);
         }
@@ -64,30 +66,57 @@ final class App
     }
 
     /**
-     * Crea las tablas (CREATE TABLE IF NOT EXISTS de database/schema.sql) la primera vez
-     * que se conecta a MySQL, así no hace falta importar el esquema a mano.
-     * Deja una marca en storage/ para no repetirlo en cada pedido.
+     * db.dsn = 'sqlite' es un atajo: base SQLite en storage/diagnostico.sqlite (fuera de public_html).
+     * Para un dsn sqlite:<archivo> se crea la carpeta si no existe.
+     */
+    public function dsn(string $dsn): string
+    {
+        if ($dsn === 'sqlite') {
+            $dsn = 'sqlite:' . $this->rootDir . '/storage/diagnostico.sqlite';
+        }
+        if (str_starts_with($dsn, 'sqlite:') && $dsn !== 'sqlite::memory:') {
+            $dir = dirname(substr($dsn, strlen('sqlite:')));
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+        }
+        return $dsn;
+    }
+
+    /**
+     * Crea las tablas si no existen, así no hace falta importar el esquema a mano.
+     * - MySQL: database/schema.sql, una sola vez (deja una marca en storage/).
+     * - SQLite: database/schema.sqlite.sql en cada conexión (CREATE TABLE IF NOT EXISTS es barato
+     *   y así se recupera si alguien borra el archivo de la base).
      */
     private function ensureSchema(\PDO $pdo): void
     {
-        if ($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+        $driver = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
+        $file = match ($driver) {
+            'mysql'  => '/database/schema.sql',
+            'sqlite' => '/database/schema.sqlite.sql',
+            default  => null,
+        };
+        if ($file === null) {
             return;
         }
-        $flag = $this->rootDir . '/storage/.schema-ok';
-        if (is_file($flag)) {
+        $flag = $this->rootDir . '/storage/.schema-ok-mysql';
+        if ($driver === 'mysql' && is_file($flag)) {
             return;
         }
-        $sql = @file_get_contents($this->rootDir . '/database/schema.sql');
+        $sql = @file_get_contents($this->rootDir . $file);
         if ($sql === false) {
-            return;
+            throw new \RuntimeException("No se encontró el esquema $file");
         }
         foreach (self::schemaStatements($sql) as $statement) {
             $pdo->exec($statement);
         }
-        if (!is_dir(dirname($flag))) {
-            @mkdir(dirname($flag), 0775, true);
+        if ($driver === 'mysql') {
+            if (!is_dir(dirname($flag))) {
+                @mkdir(dirname($flag), 0775, true);
+            }
+            @file_put_contents($flag, date('c'));
         }
-        @file_put_contents($flag, date('c'));
     }
 
     /** @return list<string> sentencias SQL sin comentarios de línea completa */

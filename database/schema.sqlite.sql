@@ -1,5 +1,5 @@
--- Equivalente SQLite de database/schema.sql, solo para tests (no hay MySQL en local).
-CREATE TABLE leads (
+-- Equivalente SQLite de database/schema.sql. Lo usan los tests y, como alternativa a MySQL, producción.
+CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL,
     nombre TEXT NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE leads (
     pdf_token_hash TEXT NOT NULL UNIQUE,
     estado TEXT NOT NULL DEFAULT 'nuevo'
 );
-CREATE TABLE rate_limits (
+CREATE TABLE IF NOT EXISTS rate_limits (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ip_hash TEXT NOT NULL,
     created_at INTEGER NOT NULL
