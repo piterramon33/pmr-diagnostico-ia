@@ -24,3 +24,6 @@ desktop.ini
 .idea/
 *.log
 .env
+
+# Paquetes de deploy
+/dist/
