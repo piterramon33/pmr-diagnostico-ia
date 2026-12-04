@@ -78,6 +78,23 @@ powershell -ExecutionPolicy Bypass -File tools\build-deploy.ps1 -Depth 2 -Zip
    - Descargá el PDF.
    - Comprobá que `https://tu-dominio.com/app-path.php` devuelva 403 y que `pmr-diagnostico/` no sea accesible desde la web.
 
+## Actualizar por SSH (recomendado después del primer deploy)
+
+Si el plan tiene SSH (Business o Cloud), los cambios se publican con un comando, sin hPanel:
+
+1. Generá una clave: `ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\pmr_hostinger -N '""'`.
+2. En hPanel → *Avanzado → Acceso SSH*, activá SSH y agregá el contenido de `pmr_hostinger.pub`.
+3. Copiá `tools/deploy.config.example.psd1` como `tools/deploy.config.psd1` (está en `.gitignore`) con la IP, el puerto y el usuario que muestra esa página.
+4. Publicá:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\deploy-ssh.ps1
+   ```
+   Agregá `-WithVendor` si cambiaron las dependencias de Composer. El script nunca toca `config.php`, `storage/` (la base) ni `app-path.php`.
+
+## Base de datos
+
+Las tablas se crean solas la primera vez que la app se conecta. Si hPanel no deja crear una base MySQL, se puede usar SQLite poniendo `'dsn' => 'sqlite'` en `config.php`: el archivo queda en `pmr-diagnostico/storage/`, fuera de `public_html`.
+
 ## Si estás detrás de Cloudflare (proxy naranja)
 
 `REMOTE_ADDR` va a ser una IP de Cloudflare. En ese caso poné `app.trust_cf_connecting_ip` en `true` para que el límite por IP use la IP real del visitante. **Activalo solo si el sitio está detrás de Cloudflare**: si no, cualquiera puede falsificar esa cabecera.
