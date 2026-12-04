@@ -60,6 +60,21 @@ final class AppConfigTest extends TestCase
         (new App($c, $root))->pdo();
     }
 
+    public function testElLinkDeAgendaNuncaQuedaRoto(): void
+    {
+        $c = self::config();
+        $c['app']['booking_url'] = 'COMPLETAR_link_para_agendar';
+        $c['brand']['website'] = 'https://pmrstudio.site';
+        $this->assertSame('https://pmrstudio.site', (new App($c, dirname(__DIR__)))->bookingUrl());
+
+        $c['app']['booking_url'] = 'https://calendly.com/pmr/30min';
+        $this->assertSame('https://calendly.com/pmr/30min', (new App($c, dirname(__DIR__)))->bookingUrl());
+
+        $c['app']['booking_url'] = 'javascript:alert(1)';
+        $c['brand']['website'] = '';
+        $this->assertSame('', (new App($c, dirname(__DIR__)))->bookingUrl());
+    }
+
     public function testLaConfigPublicaNoExponeSecretos(): void
     {
         $c = self::config();
