@@ -166,7 +166,7 @@ final class App
             $this->notifier(),
             (string) $app['ip_salt'],
             (string) ($app['consent_version'] ?? ''),
-            (string) ($app['booking_url'] ?? ''),
+            $this->bookingUrl(),
             (int) ($app['max_body_bytes'] ?? 16384),
             $llm->modelName(),
         );
@@ -174,7 +174,23 @@ final class App
 
     public function pdfRenderer(): PdfRenderer
     {
-        return new PdfRenderer($this->config('brand'), (string) ($this->config['app']['booking_url'] ?? ''), $this->rootDir . '/storage');
+        return new PdfRenderer($this->config('brand'), $this->bookingUrl(), $this->rootDir . '/storage');
+    }
+
+    /**
+     * Link del botón "Agendar una reunión". Si app.booking_url no es un http(s) válido
+     * (por ejemplo, sigue el valor de ejemplo), usa brand.website; si tampoco, devuelve ''
+     * y el frontend oculta el botón. Así nunca se muestra un link roto.
+     */
+    public function bookingUrl(): string
+    {
+        foreach ([$this->config['app']['booking_url'] ?? '', $this->config['brand']['website'] ?? ''] as $url) {
+            $url = trim((string) $url);
+            if (preg_match('#^https?://#i', $url) && filter_var($url, FILTER_VALIDATE_URL)) {
+                return $url;
+            }
+        }
+        return '';
     }
 
     public function clientIp(): string
@@ -195,7 +211,7 @@ final class App
         return [
             'questions'         => Questions::all(),
             'turnstile_site_key' => (string) ($this->config['turnstile']['site_key'] ?? ''),
-            'booking_url'       => (string) ($this->config['app']['booking_url'] ?? ''),
+            'booking_url'       => $this->bookingUrl(),
             'consent_version'   => (string) ($this->config['app']['consent_version'] ?? ''),
             'brand'             => [
                 'name'          => (string) ($this->config['brand']['name'] ?? 'PMR-Studio'),
