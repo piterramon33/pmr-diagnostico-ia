@@ -184,13 +184,22 @@ final class App
      */
     public function bookingUrl(): string
     {
-        foreach ([$this->config['app']['booking_url'] ?? '', $this->config['brand']['website'] ?? ''] as $url) {
-            $url = trim((string) $url);
-            if (preg_match('#^https?://#i', $url) && filter_var($url, FILTER_VALIDATE_URL)) {
-                return $url;
-            }
+        $booking = trim((string) ($this->config['app']['booking_url'] ?? ''));
+        if (self::isHttpUrl($booking)) {
+            return $booking;
         }
-        return '';
+        // Sin link de agenda: el botón abre un email a la casilla de contacto para coordinar.
+        $email = trim((string) ($this->config['brand']['contact_email'] ?? ''));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return 'mailto:' . $email . '?subject=' . rawurlencode('Reunión por el diagnóstico de IA');
+        }
+        $website = trim((string) ($this->config['brand']['website'] ?? ''));
+        return self::isHttpUrl($website) ? $website : '';
+    }
+
+    private static function isHttpUrl(string $url): bool
+    {
+        return (bool) preg_match('#^https?://#i', $url) && filter_var($url, FILTER_VALIDATE_URL) !== false;
     }
 
     public function clientIp(): string
