@@ -28,3 +28,10 @@ desktop.ini
 
 # Paquetes de deploy
 /dist/
+
+# Carpetas locales de otros trabajos (no son parte de esta herramienta; nunca al repo público)
+/.playwright-mcp/
+/backup-produccion/
+/capturas/
+/dev/
+/pmrstudio-site/
