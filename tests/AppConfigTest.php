@@ -65,7 +65,13 @@ final class AppConfigTest extends TestCase
         $c = self::config();
         $c['app']['booking_url'] = 'COMPLETAR_link_para_agendar';
         $c['brand']['website'] = 'https://pmrstudio.site';
+        $c['brand']['contact_email'] = '';
         $this->assertSame('https://pmrstudio.site', (new App($c, dirname(__DIR__)))->bookingUrl());
+
+        // Sin link de agenda pero con email de contacto: el botón abre un email.
+        $c['brand']['contact_email'] = 'hola@example.com';
+        $this->assertSame('mailto:hola@example.com?subject=Reuni%C3%B3n%20por%20el%20diagn%C3%B3stico%20de%20IA', (new App($c, dirname(__DIR__)))->bookingUrl());
+        $c['brand']['contact_email'] = '';
 
         $c['app']['booking_url'] = 'https://calendly.com/pmr/30min';
         $this->assertSame('https://calendly.com/pmr/30min', (new App($c, dirname(__DIR__)))->bookingUrl());

@@ -144,10 +144,12 @@ $para = $meta['empresa'] ? $meta['empresa'] . ' · ' . $meta['nombre'] : $meta['
 <div class="cta">
     <h2>Agendemos una reunión</h2>
     <div>En 30 minutos revisamos este diagnóstico con datos reales de tu negocio y definimos si la primera entrega tiene sentido.</div>
-    <?php if ($bookingUrl !== ''): ?>
+    <?php if ($bookingEmail !== ''): ?>
+        <div class="line">Escribinos para coordinar el horario: <a href="<?= $e($bookingUrl) ?>"><?= $e($bookingEmail) ?></a></div>
+    <?php elseif ($bookingUrl !== ''): ?>
         <div class="line">Reservá tu horario: <a href="<?= $e($bookingUrl) ?>"><?= $e($bookingUrl) ?></a></div>
     <?php endif; ?>
-    <?php if ($brand['contact_email']): ?>
+    <?php if ($brand['contact_email'] && $bookingEmail === ''): ?>
         <div class="line">O escribinos a <?= $e($brand['contact_email']) ?></div>
     <?php endif; ?>
 </div>

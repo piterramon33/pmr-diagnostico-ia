@@ -64,6 +64,15 @@ final class PdfRendererTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
     }
 
+    public function testConMailtoMuestraElEmailParaCoordinar(): void
+    {
+        $r = new PdfRenderer(['name' => 'PMR-Studio', 'contact_email' => 'hola@example.com'], 'mailto:hola@example.com?subject=Reuni%C3%B3n', $this->storage);
+        $html = $r->html(Fixtures::llm('pyme_chica'), self::meta());
+        $this->assertStringContainsString('Escribinos para coordinar el horario', $html);
+        $this->assertStringContainsString('href="mailto:hola@example.com?subject=Reuni%C3%B3n"', $html);
+        $this->assertSame(1, substr_count($html, 'hola@example.com</a>'));
+    }
+
     public function testIgnoraUnLinkDeAgendaQueNoEsHttp(): void
     {
         $r = new PdfRenderer(['name' => 'PMR-Studio'], 'javascript:alert(1)', $this->storage);

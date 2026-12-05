@@ -30,7 +30,14 @@ final class PdfRenderer
         $primary = self::color((string) $brand['primary'], '#1F3A5F');
         $accent = self::color((string) $brand['accent'], '#E8833A');
         $logo = $this->logoDataUri();
-        $bookingUrl = filter_var($this->bookingUrl, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $this->bookingUrl) ? $this->bookingUrl : '';
+        $bookingUrl = '';
+        $bookingEmail = '';
+        if (filter_var($this->bookingUrl, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $this->bookingUrl)) {
+            $bookingUrl = $this->bookingUrl;
+        } elseif (preg_match('#^mailto:([^?]+)#i', $this->bookingUrl, $m) && filter_var($m[1], FILTER_VALIDATE_EMAIL)) {
+            $bookingUrl = $this->bookingUrl;
+            $bookingEmail = $m[1];
+        }
         $d = $diagnosis;
         $avisoFijo = DiagnosisService::AVISO_FIJO;
 
