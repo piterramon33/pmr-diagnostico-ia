@@ -45,7 +45,13 @@ $para = $meta['empresa'] ? $meta['empresa'] . ' · ' . $meta['nombre'] : $meta['
     .meter td { width: 25%; height: 2.5mm; background: #DCE2EA; }
     .meter td.on { background: <?= $accent ?>; }
     table.meter { width: 60mm; border-collapse: separate; border-spacing: 1.5mm 0; margin: 1.5mm 0 2mm -1.5mm; }
-    .opp { border: 0.75pt solid #DCE2EA; padding: 3mm; margin-bottom: 3mm; page-break-inside: avoid; }
+    /* Las oportunidades pueden partirse entre páginas (si no, quedan huecos grandes); el título no queda solo. */
+    .opp { border: 0.75pt solid #DCE2EA; padding: 3mm; margin-bottom: 3mm; page-break-inside: auto; }
+    .opp h3, .opp .eyebrow, .sub { page-break-after: avoid; }
+    .estim, .pills, li, table.riesgos tr { page-break-inside: avoid; }
+    h2 { page-break-after: avoid; }
+    /* Título + tabla de riesgos juntos: si no entran, pasan enteros a la página siguiente. */
+    .bloque { page-break-inside: avoid; }
     .eyebrow { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.5pt; color: #5B6675; font-weight: bold; }
     .pills { margin-top: 1.5mm; }
     .pill { display: inline-block; border: 0.75pt solid #DCE2EA; padding: 0.5pt 5pt; font-size: 8pt; margin-right: 2mm; }
@@ -114,13 +120,17 @@ $para = $meta['empresa'] ? $meta['empresa'] . ' · ' . $meta['nombre'] : $meta['
     </div>
 <?php endforeach; ?>
 
+<div class="bloque">
 <h2>Riesgos y cómo cuidarlos</h2>
 <table class="riesgos">
-    <tr><th class="col-riesgo">Riesgo</th><th>Mitigación</th></tr>
+    <thead><tr><th class="col-riesgo">Riesgo</th><th>Mitigación</th></tr></thead>
+    <tbody>
     <?php foreach ($d['riesgos'] as $r): ?>
         <tr><td><?= $e($r['riesgo']) ?></td><td><?= $e($r['mitigacion']) ?></td></tr>
     <?php endforeach; ?>
+    </tbody>
 </table>
+</div>
 
 <h2>Qué queda siempre en manos de una persona</h2>
 <ul><?php foreach ($d['queda_en_manos_humanas'] as $h): ?><li><?= $e($h) ?></li><?php endforeach; ?></ul>
