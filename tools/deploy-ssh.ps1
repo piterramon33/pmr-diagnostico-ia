@@ -39,7 +39,11 @@ try {
     Remove-Item -Recurse -Force (Join-Path $stage 'app\dev') -ErrorAction SilentlyContinue
     Copy-Item -Recurse (Join-Path $root 'database') (Join-Path $stage 'database')
     Copy-Item -Recurse (Join-Path $root 'public') (Join-Path $stage 'public')
+    # app-path.php del repo apunta a ../app (desarrollo). En el servidor se usa uno propio:
+    # se manda como app-path.new.php y solo se instala si todavía no existe.
     Remove-Item -Force (Join-Path $stage 'public\app-path.php')
+    $up = if ($cfg.PublicSubdir) { '/../..' } else { '/..' }
+    [System.IO.File]::WriteAllText((Join-Path $stage 'public\app-path.new.php'), "<?php`nreturn __DIR__ . '$up/pmr-diagnostico/app';`n")
 
     if ($WithVendor) {
         $dist = Join-Path $env:LOCALAPPDATA 'pmr-diagnostico-dist'
@@ -58,11 +62,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'scp falló' }
 
     $vendorStep = if ($WithVendor) {
-        "rm -rf $priv/vendor.old && mv $priv/vendor $priv/vendor.old && mv ~/.pmr-deploy/vendor $priv/vendor && rm -rf $priv/vendor.old &&"
+        "rm -rf $priv/vendor.old && { [ ! -d $priv/vendor ] || mv $priv/vendor $priv/vendor.old; } && mv ~/.pmr-deploy/vendor $priv/vendor && rm -rf $priv/vendor.old &&"
     } else { '' }
+    # app-path.php solo se instala si no existe (servidor nuevo); nunca se pisa.
+    $appPathStep = "{ [ -f $pub/app-path.php ] || mv $pub/app-path.new.php $pub/app-path.php; } && rm -f $pub/app-path.new.php &&"
     $remote = "set -e; rm -rf ~/.pmr-deploy && mkdir -p ~/.pmr-deploy && tar -xzf ~/pmr-deploy.tgz -C ~/.pmr-deploy && " +
-        "mkdir -p $priv $pub && cp -a ~/.pmr-deploy/app/. $priv/app/ && cp -a ~/.pmr-deploy/database/. $priv/database/ && " +
-        "cp -a ~/.pmr-deploy/public/. $pub/ && $vendorStep " +
+        "mkdir -p $priv/app $priv/database $priv/config $priv/storage $pub && cp -a ~/.pmr-deploy/app/. $priv/app/ && cp -a ~/.pmr-deploy/database/. $priv/database/ && " +
+        "cp -a ~/.pmr-deploy/public/. $pub/ && $appPathStep $vendorStep " +
         "php -l $priv/app/src/App.php >/dev/null && rm -rf ~/.pmr-deploy ~/pmr-deploy.tgz && echo DEPLOY_OK"
     & ssh @sshArgs $target $remote
     if ($LASTEXITCODE -ne 0) { throw 'El deploy remoto falló' }
