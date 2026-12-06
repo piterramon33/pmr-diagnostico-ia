@@ -43,6 +43,14 @@ This guide assumes shared hosting **without SSH**. With SSH you can run `compose
 
 **Updating over SSH:** with SSH enabled (Business/Cloud plans), add an SSH key in hPanel → *Advanced → SSH Access*, copy `tools/deploy.config.example.psd1` to the git-ignored `tools/deploy.config.psd1`, and run `tools\deploy-ssh.ps1` (`-WithVendor` when Composer dependencies change). It never touches `config.php`, `storage/` or `app-path.php`.
 
+**Automatic deploy from GitHub:** this also works from networks that block the SSH port, because your PC only needs `git push`. [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs the tests on every push and pull request. When `main` passes, it deploys with [`tools/deploy-ci.sh`](../tools/deploy-ci.sh), which does the same as `deploy-ssh.ps1`.
+- **SSH key:** create a GitHub-only key (`ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\pmr_deploy_github -N '""'`) and add its `.pub` in hPanel.
+- **GitHub settings:** in *Settings → Secrets and variables → Actions*, set:
+  - the secrets `DEPLOY_SSH_KEY` (private key contents), `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` and `DEPLOY_KNOWN_HOSTS` (the output of `ssh-keygen -F "[IP]:PORT"` from a machine that has already connected);
+  - the variables `DEPLOY_DOMAIN` and, if needed, `DEPLOY_SUBDIR`.
+- **Manual deploy:** use *Actions → Tests y deploy → Run workflow*. Tick the vendor option when dependencies change; on a push, a change to `composer.lock` is detected automatically.
+- **Forks:** without `DEPLOY_SSH_KEY` the deploy step is skipped, so forks only run the tests.
+
 **Database:** tables are created automatically. If no MySQL database is available, set `'dsn' => 'sqlite'` in `config.php`; the file lives in `pmr-diagnostico/storage/`, outside `public_html`.
 
 **Behind Cloudflare's proxy?** Set `app.trust_cf_connecting_ip` to `true` so rate limiting uses the visitor's real IP. Only enable it when the site is actually behind Cloudflare.

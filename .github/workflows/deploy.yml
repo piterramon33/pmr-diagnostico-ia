@@ -1,0 +1,102 @@
+# Tests en cada push y pull request; deploy a Hostinger cuando main pasa los tests.
+# Tests on every push and pull request; deploy to Hostinger when main passes the tests.
+#
+# Configuración (Settings → Secrets and variables → Actions), ver docs/deploy-hostinger.*.md:
+#   Secrets:   DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER, DEPLOY_KNOWN_HOSTS
+#   Variables: DEPLOY_DOMAIN, DEPLOY_SUBDIR (opcional)
+# Sin DEPLOY_SSH_KEY el deploy se saltea (los forks solo corren los tests).
+name: Tests y deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      with_vendor:
+        description: 'Subir también vendor/ (solo si cambiaron las dependencias)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, mbstring, pdo_sqlite, gd, zip, fileinfo
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit
+
+  deploy:
+    needs: tests
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-produccion
+      cancel-in-progress: false
+    steps:
+      - name: Revisar configuración
+        id: cfg
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::Falta el secret DEPLOY_SSH_KEY: no se publica."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: ¿Hace falta subir vendor/?
+        if: steps.cfg.outputs.ok == 'true'
+        id: deps
+        env:
+          MANUAL: ${{ inputs.with_vendor }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          vendor=false
+          if [ "$MANUAL" = "true" ]; then
+            vendor=true
+          elif [ "$EVENT" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+               && git diff --name-only "$BEFORE" HEAD | grep -qx 'composer.lock'; then
+            vendor=true
+          fi
+          echo "vendor=$vendor" >> "$GITHUB_OUTPUT"
+          echo "Subir vendor/: $vendor"
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.deps.outputs.vendor == 'true'
+        with:
+          php-version: '8.4'
+          extensions: curl, mbstring
+          coverage: none
+
+      - name: Instalar dependencias de producción
+        if: steps.deps.outputs.vendor == 'true'
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Publicar en Hostinger
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+          DEPLOY_SUBDIR: ${{ vars.DEPLOY_SUBDIR }}
+          WITH_VENDOR: ${{ steps.deps.outputs.vendor }}
+        run: bash tools/deploy-ci.sh

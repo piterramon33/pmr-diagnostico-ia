@@ -91,6 +91,21 @@ Si el plan tiene SSH (Business o Cloud), los cambios se publican con un comando,
    ```
    Agregá `-WithVendor` si cambiaron las dependencias de Composer. El script nunca toca `config.php`, `storage/` (la base) ni `app-path.php`.
 
+## Deploy automático desde GitHub
+
+Sirve también desde redes que bloquean el puerto SSH: la PC solo necesita poder hacer `git push`. El workflow [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) corre los tests en cada push y pull request y, cuando `main` los pasa, publica con [`tools/deploy-ci.sh`](../tools/deploy-ci.sh), que hace lo mismo que `deploy-ssh.ps1`.
+
+1. Generá una clave solo para GitHub y agregá el `.pub` en hPanel → *Avanzado → Acceso SSH*:
+   ```powershell
+   ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\pmr_deploy_github -N '""'
+   ```
+2. En GitHub → *Settings → Secrets and variables → Actions*, cargá:
+   - **Secrets:** `DEPLOY_SSH_KEY` (el contenido de la clave privada), `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` y `DEPLOY_KNOWN_HOSTS` (la salida de `ssh-keygen -F "[IP]:PUERTO"` en una PC que ya se conectó, para que GitHub verifique que habla con tu servidor).
+   - **Variables:** `DEPLOY_DOMAIN` y, si va en una carpeta, `DEPLOY_SUBDIR`.
+3. Cada push a `main` publica solo. Para publicar sin push: *Actions → Tests y deploy → Run workflow* (tildá "Subir también vendor/" si cambiaron las dependencias; en un push se detecta solo cuando cambia `composer.lock`).
+
+Sin `DEPLOY_SSH_KEY` el deploy se saltea y solo corren los tests, así que los forks no intentan publicar.
+
 ## Base de datos
 
 Las tablas se crean solas la primera vez que la app se conecta. Si hPanel no deja crear una base MySQL, se puede usar SQLite poniendo `'dsn' => 'sqlite'` en `config.php`: el archivo queda en `pmr-diagnostico/storage/`, fuera de `public_html`.
