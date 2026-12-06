@@ -1,6 +1,7 @@
 /* Diagnóstico IA para pymes · PMR-Studio
- * JS sin dependencias. Todo el contenido que viene del servidor o del modelo se inserta
- * con textContent (nunca innerHTML), para que no pueda inyectar HTML ni scripts.
+ * JS sin dependencias. Formulario en 4 pasos y pantalla de resultado.
+ * Todo el contenido que viene del servidor o del modelo se inserta con textContent
+ * (nunca innerHTML), para que no pueda inyectar HTML ni scripts.
  */
 (function () {
   'use strict';
@@ -9,8 +10,25 @@
   var API_DIAG = 'api/diagnostico.php';
   var FETCH_TIMEOUT_MS = 70000;
 
+  var STEPS = [
+    { label: 'Empresa', title: 'Contanos sobre tu empresa', fields: ['rubro', 'empleados'], extra: ['rubro_otro'] },
+    { label: 'Hoy', title: 'Cómo trabajan hoy', fields: ['herramientas', 'proceso_repetitivo', 'horas_perdidas'], extra: [] },
+    { label: 'Objetivos', title: 'Qué les gustaría lograr', fields: ['objetivo', 'presupuesto'], extra: [] },
+    { label: 'Contacto', title: 'A dónde te mandamos el diagnóstico', fields: ['canal_contacto'],
+      extra: ['nombre', 'email', 'whatsapp', 'empresa', 'consentimiento_datos', 'consentimiento_contacto', 'captcha'] }
+  ];
+  var LOADING = [
+    'Leyendo tus respuestas…',
+    'Mapeando las tareas del día a día…',
+    'Viendo qué conviene delegar y qué no…',
+    'Armando tus tres oportunidades…',
+    'Preparando el PDF…'
+  ];
+
   var cfg = null;
+  var current = 0;
   var widgetId = null;
+  var loadingTimer = null;
 
   var $ = function (sel) { return document.querySelector(sel); };
 
@@ -27,85 +45,130 @@
     return node;
   }
 
-  // ---------- Formulario ----------
+  // ---------- Construcción del formulario ----------
 
-  function renderQuestions(questions) {
-    var box = $('#questions');
-    var n = 0;
-    Object.keys(questions).forEach(function (key) {
-      var q = questions[key];
-      n += 1;
-      var field = el('div', { className: 'field question' });
-      var label = el('label', { className: 'q-label', text: n + '. ' + q.label });
+  function optionCard(type, name, value, text, onChange) {
+    var input = el('input', { type: type, name: name, value: value });
+    if (onChange) input.addEventListener('change', onChange);
+    return el('label', { className: 'opt' + (type === 'checkbox' ? ' checkbox' : '') }, [
+      input, el('span', { className: 'mark', 'aria-hidden': 'true' }), el('span', { text: text })
+    ]);
+  }
 
-      if (q.type === 'select') {
-        label.setAttribute('for', key);
-        var select = el('select', { id: key, name: key, required: 'required' });
-        select.appendChild(el('option', { value: '', text: 'Elegí una opción' }));
-        Object.keys(q.options).forEach(function (v) {
-          select.appendChild(el('option', { value: v, text: q.options[v] }));
+  function renderQuestion(key, q) {
+    var wrap;
+    if (q.type === 'text') {
+      wrap = el('div', { className: 'question' });
+      var ta = el('textarea', { id: key, name: key, rows: '3', maxlength: '400' });
+      var counter = el('p', { className: 'counter', text: '0 / 400' });
+      ta.addEventListener('input', function () { counter.textContent = ta.value.length + ' / 400'; });
+      wrap.appendChild(el('label', { className: 'q-label', for: key, text: q.label }));
+      if (q.help) wrap.appendChild(el('p', { className: 'q-help', text: q.help }));
+      wrap.appendChild(ta);
+      wrap.appendChild(counter);
+    } else {
+      var multi = q.type === 'multi';
+      wrap = el('fieldset', { className: 'question' });
+      wrap.appendChild(el('legend', { className: 'q-label', text: q.label }));
+      var keys = Object.keys(q.options);
+      var grid = el('div', { className: 'options' + (keys.length <= 6 && !multi ? ' wide' : '') });
+      keys.forEach(function (v) {
+        grid.appendChild(optionCard(multi ? 'checkbox' : 'radio', key, v, q.options[v], multi ? onToolChange : null));
+      });
+      wrap.appendChild(grid);
+      if (key === 'rubro') {
+        var otro = el('input', { id: 'rubro_otro', name: 'rubro_otro', type: 'text', maxlength: '60', placeholder: '¿A qué rubro?', className: 'other', 'aria-label': 'Rubro' });
+        otro.hidden = true;
+        grid.addEventListener('change', function () {
+          var sel = $('#form').querySelector('input[name="rubro"]:checked');
+          otro.hidden = !sel || sel.value !== 'otro';
+          if (!otro.hidden) otro.focus();
         });
-        field.appendChild(label);
-        field.appendChild(select);
-        if (key === 'rubro') {
-          var otro = el('input', { id: 'rubro_otro', name: 'rubro_otro', type: 'text', maxlength: '60', placeholder: '¿Cuál?', className: 'mt' });
-          otro.hidden = true;
-          select.addEventListener('change', function () { otro.hidden = select.value !== 'otro'; });
-          field.appendChild(otro);
-          field.appendChild(el('p', { className: 'error', 'data-error-for': 'rubro_otro' }));
-        }
-      } else if (q.type === 'multi') {
-        var group = el('fieldset', { className: 'checks' });
-        group.appendChild(el('legend', { className: 'q-label', text: n + '. ' + q.label }));
-        Object.keys(q.options).forEach(function (v) {
-          var cb = el('input', { type: 'checkbox', name: key, value: v });
-          cb.addEventListener('change', function () { exclusiveNone(group, cb); });
-          group.appendChild(el('label', { className: 'check' }, [cb, el('span', { text: q.options[v] })]));
-        });
-        field.appendChild(group);
-      } else {
-        label.setAttribute('for', key);
-        var ta = el('textarea', { id: key, name: key, rows: '3', maxlength: '400', required: 'required' });
-        field.appendChild(label);
-        if (q.help) field.appendChild(el('p', { className: 'hint', text: q.help }));
-        field.appendChild(ta);
+        wrap.appendChild(otro);
+        wrap.appendChild(el('p', { className: 'error', 'data-error-for': 'rubro_otro' }));
       }
-      field.appendChild(el('p', { className: 'error', 'data-error-for': key }));
-      box.appendChild(field);
-    });
+    }
+    wrap.appendChild(el('p', { className: 'error', 'data-error-for': key }));
+    return wrap;
   }
 
   // "Ninguna herramienta digital" no se combina con las demás.
-  function exclusiveNone(group, changed) {
+  function onToolChange(ev) {
+    var changed = ev.target;
     if (!changed.checked) return;
-    group.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+    document.querySelectorAll('input[name="herramientas"]').forEach(function (cb) {
       if (cb === changed) return;
       if (changed.value === 'ninguna' || cb.value === 'ninguna') cb.checked = false;
     });
   }
 
-  function collect() {
+  function buildSteps(questions) {
+    var box = $('#steps');
+    var labels = $('#stepper-labels');
+    STEPS.forEach(function (step, i) {
+      var div = el('div', { className: 'step', 'data-step': String(i) });
+      step.fields.forEach(function (key) { div.appendChild(renderQuestion(key, questions[key])); });
+      if (i === STEPS.length - 1) div.appendChild($('#tpl-contact').content.cloneNode(true));
+      div.hidden = true;
+      box.appendChild(div);
+      labels.appendChild(el('li', { text: step.label }));
+    });
+  }
+
+  function showStep(i, focus) {
+    current = i;
+    document.querySelectorAll('.step').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== String(i); });
+    $('#step-count').textContent = 'Paso ' + (i + 1) + ' de ' + STEPS.length;
+    $('#step-title').textContent = STEPS[i].title;
+    $('#stepper-fill').style.setProperty('width', ((i + 1) / STEPS.length * 100) + '%');
+    document.querySelectorAll('#stepper-labels li').forEach(function (li, n) {
+      li.className = n < i ? 'done' : (n === i ? 'current' : '');
+    });
+    var last = i === STEPS.length - 1;
+    $('#back').hidden = i === 0;
+    $('#next').hidden = last;
+    $('#submit').hidden = !last;
+    if (last) mountTurnstile(0);
+    formAlert('');
+    if (focus) {
+      $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('#step-title').focus({ preventScroll: true });
+    }
+  }
+
+  // ---------- Datos y validación ----------
+
+  function value(name) {
     var form = $('#form');
+    var checked = form.querySelector('input[name="' + name + '"]:checked');
+    if (checked && checked.type === 'radio') return checked.value;
+    var input = form.elements[name];
+    return input && input.value !== undefined ? input.value : '';
+  }
+
+  function collect() {
     var data = {};
     Object.keys(cfg.questions).forEach(function (key) {
-      var q = cfg.questions[key];
-      if (q.type === 'multi') {
-        data[key] = Array.prototype.map.call(form.querySelectorAll('input[name="' + key + '"]:checked'), function (c) { return c.value; });
+      if (cfg.questions[key].type === 'multi') {
+        data[key] = Array.prototype.map.call(document.querySelectorAll('input[name="' + key + '"]:checked'), function (c) { return c.value; });
       } else {
-        data[key] = form.elements[key].value;
+        data[key] = value(key);
       }
     });
     ['rubro_otro', 'nombre', 'email', 'whatsapp', 'empresa'].forEach(function (k) {
-      data[k] = form.elements[k] ? form.elements[k].value : '';
+      var input = document.getElementById(k);
+      data[k] = input ? input.value : '';
     });
-    data.consentimiento_datos = $('#consentimiento_datos').checked;
-    data.consentimiento_contacto = $('#consentimiento_contacto').checked;
+    var cd = document.getElementById('consentimiento_datos');
+    var cc = document.getElementById('consentimiento_contacto');
+    data.consentimiento_datos = !!(cd && cd.checked);
+    data.consentimiento_contacto = !!(cc && cc.checked);
     data.turnstile_token = (window.turnstile && widgetId !== null) ? window.turnstile.getResponse(widgetId) : '';
     return data;
   }
 
   // Validación rápida en el navegador (el servidor vuelve a validar todo).
-  function quickCheck(d) {
+  function check(d) {
     var e = {};
     ['rubro', 'empleados', 'horas_perdidas', 'objetivo', 'presupuesto', 'canal_contacto'].forEach(function (k) {
       if (!d[k]) e[k] = 'Elegí una opción.';
@@ -124,17 +187,28 @@
     return e;
   }
 
+  function fieldsOf(i) { return STEPS[i].fields.concat(STEPS[i].extra); }
+
+  function only(errors, fields) {
+    var out = {};
+    fields.forEach(function (f) { if (errors[f]) out[f] = errors[f]; });
+    return out;
+  }
+
+  function stepOf(field) {
+    for (var i = 0; i < STEPS.length; i++) if (fieldsOf(i).indexOf(field) !== -1) return i;
+    return STEPS.length - 1;
+  }
+
   function showErrors(errors) {
     document.querySelectorAll('[data-error-for]').forEach(function (p) { p.textContent = ''; });
     var first = null;
     Object.keys(errors || {}).forEach(function (k) {
       var p = document.querySelector('[data-error-for="' + k + '"]');
-      if (p) {
-        p.textContent = errors[k];
-        if (!first) first = p;
-      }
+      if (p) { p.textContent = errors[k]; if (!first) first = p; }
     });
     if (first) first.parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return !!first;
   }
 
   function formAlert(msg) {
@@ -143,16 +217,49 @@
     a.hidden = !msg;
   }
 
+  // ---------- Turnstile ----------
+
+  function mountTurnstile(tries) {
+    if (widgetId !== null || !cfg.turnstile_site_key) return;
+    if (window.turnstile && typeof window.turnstile.render === 'function') {
+      widgetId = window.turnstile.render('#turnstile', { sitekey: cfg.turnstile_site_key, language: 'es' });
+      return;
+    }
+    if (tries > 100) {
+      var p = document.querySelector('[data-error-for="captcha"]');
+      if (p) p.textContent = 'No cargó la verificación anti-spam. Desactivá bloqueadores para este sitio y recargá.';
+      return;
+    }
+    setTimeout(function () { mountTurnstile(tries + 1); }, 100);
+  }
+
   function resetCaptcha() {
     if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
   }
 
   // ---------- Envío ----------
 
+  function startLoading() {
+    var i = 0;
+    var msg = $('#loading-msg');
+    msg.textContent = LOADING[0];
+    loadingTimer = setInterval(function () {
+      i = Math.min(i + 1, LOADING.length - 1);
+      msg.textContent = LOADING[i];
+    }, 2600);
+  }
+
+  function stopLoading() {
+    clearInterval(loadingTimer);
+    $('#loading').hidden = true;
+  }
+
   function submit(payload) {
     $('#form').hidden = true;
     $('#result').hidden = true;
     $('#loading').hidden = false;
+    $('#loading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    startLoading();
 
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS) : null;
@@ -166,21 +273,17 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false, message: '' }; }); })
       .then(function (res) {
         if (timer) clearTimeout(timer);
-        $('#loading').hidden = true;
-        if (res && res.ok && isValidResult(res)) {
-          renderResult(res);
-        } else {
-          backToForm(res);
-        }
+        stopLoading();
+        if (res && res.ok && isValidResult(res)) renderResult(res);
+        else backToForm(res);
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
-        $('#loading').hidden = true;
+        stopLoading();
         backToForm({ message: 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.' });
       });
   }
 
-  // El servidor ya valida el esquema; este chequeo evita dibujar algo incompleto si algo raro pasó.
   function isValidResult(res) {
     var d = res.diagnostico;
     return d && typeof d.resumen === 'string' && d.nivel_madurez && Array.isArray(d.oportunidades) &&
@@ -190,17 +293,23 @@
   function backToForm(res) {
     $('#form').hidden = false;
     resetCaptcha();
+    var step = STEPS.length - 1;
+    if (res && res.fields) {
+      var keys = Object.keys(res.fields);
+      if (keys.length) step = stepOf(keys[0]);
+    }
+    showStep(step, false);
     if (res && res.fields) showErrors(res.fields);
     formAlert((res && res.message) || 'No pudimos generar el diagnóstico en este momento. Probá de nuevo en unos minutos.');
-    $('#form-alert').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // ---------- Resultado ----------
 
   var DELEGACION = {
-    ia_sola: 'La IA puede hacerlo sola',
-    ia_con_revision: 'IA con revisión de una persona',
-    humano: 'Conviene que lo haga una persona'
+    ia_sola: ['La IA puede hacerlo sola', 'ia'],
+    ia_con_revision: ['IA con revisión de una persona', 'rev'],
+    humano: ['Conviene que lo haga una persona', 'hum']
   };
   var AREA = {
     atencion_cliente: 'Atención al cliente',
@@ -209,72 +318,79 @@
     direccion: 'Dirección'
   };
 
-  function badge(label, value) {
-    return el('span', { className: 'badge badge-' + value, text: label + ': ' + value });
-  }
-
-  function list(items) {
-    return el('ul', null, items.map(function (t) { return el('li', { text: t }); }));
+  function list(items, className) {
+    return el('ul', { className: className || '' }, items.map(function (t) { return el('li', { text: t }); }));
   }
 
   function renderResult(res) {
     var d = res.diagnostico;
     var box = $('#result');
     box.textContent = '';
+    box.className = 'result reveal';
+    var nivel = d.nivel_madurez.nivel;
 
-    box.appendChild(el('div', { className: 'card result-head' }, [
-      el('p', { className: 'eyebrow', text: 'Diagnóstico preliminar' }),
-      el('h2', { text: 'Nivel de madurez digital: ' + d.nivel_madurez.nivel + ' de 4 · ' + d.nivel_madurez.etiqueta }),
-      el('div', { className: 'meter', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(function (i) {
-        return el('span', { className: i <= d.nivel_madurez.nivel ? 'on' : '' });
-      })),
-      el('p', { className: 'muted', text: d.nivel_madurez.justificacion }),
-      el('p', { className: 'lead', text: d.resumen })
+    var bars = el('div', { className: 'gauge-bars', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(function () { return el('i'); }));
+    var num = el('div', { className: 'gauge-num' }, [document.createTextNode(String(nivel)), el('small', { text: ' / 4' })]);
+    box.appendChild(el('div', { className: 'panel result-head' }, [
+      el('div', { className: 'gauge', role: 'img', 'aria-label': 'Nivel de madurez digital ' + nivel + ' de 4: ' + d.nivel_madurez.etiqueta }, [
+        num, bars, el('div', { className: 'gauge-label', text: d.nivel_madurez.etiqueta })
+      ]),
+      el('div', null, [
+        el('p', { className: 'result-kicker', text: 'Diagnóstico preliminar' }),
+        el('h2', { text: 'Tu nivel de madurez digital' }),
+        el('p', { className: 'muted', text: d.nivel_madurez.justificacion }),
+        el('p', { className: 'summary', text: d.resumen })
+      ])
     ]));
 
-    box.appendChild(el('h3', { text: '3 oportunidades' }));
-    var grid = el('div', { className: 'grid' });
-    d.oportunidades.forEach(function (o, i) {
-      grid.appendChild(el('article', { className: 'card opp' }, [
-        el('p', { className: 'eyebrow', text: (i + 1) + ' · ' + (AREA[o.area] || o.area) }),
-        el('h4', { text: o.titulo }),
+    var ops = el('div', { className: 'ops' });
+    d.oportunidades.forEach(function (o) {
+      var del = DELEGACION[o.delegacion] || [o.delegacion, 'hum'];
+      ops.appendChild(el('article', { className: 'op ' + del[1] }, [
+        el('p', { className: 'op-area', text: AREA[o.area] || o.area }),
+        el('h3', { text: o.titulo }),
         el('p', { text: o.descripcion }),
-        el('div', { className: 'badges' }, [badge('Impacto', o.impacto), badge('Esfuerzo', o.esfuerzo)]),
-        el('p', { className: 'deleg', text: DELEGACION[o.delegacion] || o.delegacion }),
-        el('p', { className: 'sub', text: 'Qué necesita' }),
+        el('div', { className: 'op-tags' }, [
+          el('span', { className: 'tag d-' + del[1], text: del[0] }),
+          el('span', { className: 'tag', text: 'Impacto ' + o.impacto }),
+          el('span', { className: 'tag', text: 'Esfuerzo ' + o.esfuerzo })
+        ]),
+        el('p', { className: 'op-sub', text: 'Qué necesita' }),
         list(o.que_necesita),
-        el('p', { className: 'sub', text: 'Cómo se revisa' }),
+        el('p', { className: 'op-sub', text: 'Cómo se revisa' }),
         el('p', { text: o.como_se_revisa }),
         el('p', { className: 'estim', text: o.estimacion })
       ]));
     });
-    box.appendChild(grid);
+    box.appendChild(el('section', null, [el('h2', { className: 'section-title', text: 'Tres oportunidades para empezar' }), ops]));
 
-    box.appendChild(el('div', { className: 'grid two' }, [
-      el('div', { className: 'card' }, [
+    box.appendChild(el('div', { className: 'two' }, [
+      el('div', { className: 'panel' }, [
         el('h3', { text: 'Riesgos y cómo cuidarlos' }),
-        el('ul', null, d.riesgos.map(function (r) {
-          return el('li', null, [el('strong', { text: r.riesgo + ' ' }), el('span', { text: r.mitigacion })]);
+        el('ul', { className: 'risks' }, d.riesgos.map(function (r) {
+          return el('li', null, [el('strong', { text: r.riesgo }), el('span', { className: 'muted', text: r.mitigacion })]);
         }))
       ]),
-      el('div', { className: 'card' }, [
+      el('div', { className: 'panel' }, [
         el('h3', { text: 'Qué queda siempre en manos de una persona' }),
-        list(d.queda_en_manos_humanas)
+        list(d.queda_en_manos_humanas, 'plain')
       ])
     ]));
 
     var actions = el('div', { className: 'actions' });
-    if (res.pdf_url) {
-      actions.appendChild(el('a', { className: 'btn btn-secondary', href: res.pdf_url, text: 'Descargar PDF' }));
-    }
+    if (res.pdf_url) actions.appendChild(el('a', { className: 'btn btn-ghost', href: res.pdf_url, text: 'Descargar PDF' }));
     if (res.booking_url) {
-      actions.appendChild(el('a', { className: 'btn btn-primary', href: res.booking_url, target: '_blank', rel: 'noopener noreferrer', text: 'Agendar una reunión' }));
+      var isMail = res.booking_url.indexOf('mailto:') === 0;
+      var a = el('a', { className: 'btn btn-primary', href: res.booking_url, text: isMail ? 'Escribinos para coordinar' : 'Agendar una reunión' });
+      if (!isMail) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); }
+      actions.appendChild(a);
     }
-
-    box.appendChild(el('div', { className: 'card next' }, [
-      el('p', { className: 'eyebrow', text: 'Próximo paso sugerido' }),
-      el('h3', { text: d.proximo_paso.titulo }),
-      el('p', { text: d.proximo_paso.descripcion }),
+    box.appendChild(el('div', { className: 'next' }, [
+      el('div', null, [
+        el('p', { className: 'result-kicker', text: 'Próximo paso sugerido' }),
+        el('h2', { text: d.proximo_paso.titulo }),
+        el('p', { text: d.proximo_paso.descripcion })
+      ]),
       actions
     ]));
 
@@ -282,22 +398,13 @@
 
     box.hidden = false;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Única animación del resultado: el medidor se llena barra por barra.
+    bars.querySelectorAll('i').forEach(function (b, n) {
+      if (n < nivel) setTimeout(function () { b.className = 'on'; }, 450 + n * 220);
+    });
   }
 
   // ---------- Arranque ----------
-
-  function mountTurnstile(tries) {
-    if (!cfg.turnstile_site_key) return;
-    if (window.turnstile && typeof window.turnstile.render === 'function') {
-      widgetId = window.turnstile.render('#turnstile', { sitekey: cfg.turnstile_site_key, language: 'es' });
-      return;
-    }
-    if (tries > 100) {
-      $('[data-error-for="captcha"]').textContent = 'No cargó la verificación anti-spam. Desactivá bloqueadores para este sitio y recargá.';
-      return;
-    }
-    setTimeout(function () { mountTurnstile(tries + 1); }, 100);
-  }
 
   function applyBrand(brand) {
     document.querySelectorAll('.js-brand').forEach(function (n) { n.textContent = brand.name || 'PMR-Studio'; });
@@ -311,21 +418,41 @@
       .then(function (r) { if (!r.ok) throw new Error('config'); return r.json(); })
       .then(function (c) {
         cfg = c;
-        renderQuestions(c.questions);
+        buildSteps(c.questions);
         applyBrand(c.brand || {});
         $('#form').hidden = false;
-        mountTurnstile(0);
+        showStep(0, false);
       })
       .catch(function () { $('#boot-error').hidden = false; });
+
+    $('#next').addEventListener('click', function () {
+      var errors = only(check(collect()), fieldsOf(current));
+      if (showErrors(errors)) return;
+      showStep(current + 1, true);
+    });
+    $('#back').addEventListener('click', function () { showStep(current - 1, true); });
 
     $('#form').addEventListener('submit', function (ev) {
       ev.preventDefault();
       formAlert('');
       var data = collect();
-      var errors = quickCheck(data);
-      showErrors(errors);
-      if (Object.keys(errors).length) return;
+      var errors = check(data);
+      var keys = Object.keys(errors);
+      if (keys.length) {
+        var step = stepOf(keys[0]);
+        if (step !== current) showStep(step, true);
+        showErrors(only(errors, fieldsOf(step)));
+        return;
+      }
       submit(data);
+    });
+
+    // Enter en un campo de texto avanza de paso en vez de enviar.
+    $('#form').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && current < STEPS.length - 1) {
+        ev.preventDefault();
+        $('#next').click();
+      }
     });
   }
 

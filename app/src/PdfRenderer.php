@@ -75,7 +75,11 @@ final class PdfRenderer
     private function logoDataUri(): string
     {
         $path = (string) ($this->brand['logo_path'] ?? '');
-        if ($path === '' || !is_file($path) || filesize($path) > 512000) {
+        if ($path === '') {
+            // Logo por defecto de PMR-Studio, junto a la plantilla.
+            $path = dirname(__DIR__) . '/templates/logo.png';
+        }
+        if (!is_file($path) || filesize($path) > 512000) {
             return '';
         }
         $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {

@@ -32,7 +32,7 @@ $para = $meta['empresa'] ? $meta['empresa'] . ' · ' . $meta['nombre'] : $meta['
     header { position: fixed; top: -21mm; left: 0; right: 0; height: 16mm; border-bottom: 2pt solid <?= $accent ?>; }
     header .brand { font-size: 15pt; font-weight: bold; color: <?= $primary ?>; }
     header .tag { font-size: 8pt; color: #5B6675; }
-    header img { height: 11mm; }
+    header img { height: 13mm; margin-top: -1mm; }
     header .badge { position: absolute; right: 0; top: 2mm; background: <?= $accent ?>; color: #fff; font-size: 8pt; font-weight: bold; padding: 2pt 6pt; }
     footer { position: fixed; bottom: -14mm; left: 0; right: 0; height: 10mm; font-size: 7.5pt; color: #5B6675; border-top: 0.5pt solid #DCE2EA; padding-top: 2mm; }
     footer .pagenum:before { content: counter(page); }
