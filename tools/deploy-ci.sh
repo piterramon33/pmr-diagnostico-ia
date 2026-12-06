@@ -51,8 +51,15 @@ tar -czf "$work/pmr-deploy.tgz" -C "$stage" .
 
 # 2. SSH: clave en un archivo temporal y verificación estricta del servidor
 umask 077
-printf '%s\n' "$DEPLOY_SSH_KEY" > "$work/key"
-printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$work/known_hosts"
+# Normaliza lo que se pegó desde Windows: saca \r y un posible BOM al principio.
+clean() { printf '%s\n' "$1" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//'; }
+clean "$DEPLOY_SSH_KEY" > "$work/key"
+clean "$DEPLOY_KNOWN_HOSTS" > "$work/known_hosts"
+if ! ssh-keygen -y -f "$work/key" > "$work/key.pub" 2>/dev/null; then
+    echo 'DEPLOY_SSH_KEY no es una clave privada válida (¿se copió completa, con BEGIN y END?).' >&2
+    exit 1
+fi
+echo "Clave de deploy: $(ssh-keygen -lf "$work/key.pub" | awk '{print $2}')"
 opts=(-i "$work/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=30)
 target="$DEPLOY_USER@$DEPLOY_HOST"
 
