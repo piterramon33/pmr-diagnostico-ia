@@ -14,7 +14,7 @@
     { label: 'Empresa', title: 'Contanos sobre tu empresa', fields: ['rubro', 'empleados'], extra: ['rubro_otro'] },
     { label: 'Hoy', title: 'Cómo trabajan hoy', fields: ['herramientas', 'proceso_repetitivo', 'horas_perdidas'], extra: [] },
     { label: 'Objetivos', title: 'Qué les gustaría lograr', fields: ['objetivo', 'presupuesto'], extra: [] },
-    { label: 'Contacto', title: 'A dónde te mandamos el diagnóstico', fields: ['canal_contacto'],
+    { label: 'Contacto', title: 'Cómo te contactamos', fields: ['canal_contacto'],
       extra: ['nombre', 'email', 'whatsapp', 'empresa', 'consentimiento_datos', 'consentimiento_contacto', 'captcha'] }
   ];
   var LOADING = [
