@@ -9,6 +9,18 @@
   var API_CONFIG = 'api/preguntas.php';
   var API_DIAG = 'api/diagnostico.php';
   var FETCH_TIMEOUT_MS = 70000;
+  var TURNSTILE_JS = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  var CAPTCHA_SLOW_MS = 15000;
+  var CAPTCHA_STATUS = {
+    loading: 'Cargando la verificación anti-spam…',
+    slow: 'La verificación anti-spam está tardando más de lo normal. Podés esperar o reintentar: no perdés tus respuestas.',
+    error: 'No pudimos cargar la verificación anti-spam. Si usás un bloqueador, desactivalo para este sitio y reintentá: no perdés tus respuestas.'
+  };
+  var CAPTCHA_ERROR = {
+    loading: 'La verificación anti-spam todavía está cargando. Esperá unos segundos y volvé a probar.',
+    slow: 'Falta la verificación anti-spam. Esperá a que cargue o tocá Reintentar.',
+    error: 'Falta la verificación anti-spam. Tocá Reintentar.'
+  };
 
   var STEPS = [
     { label: 'Empresa', title: 'Contanos sobre tu empresa', fields: ['rubro', 'empleados'], extra: ['rubro_otro'] },
@@ -28,6 +40,10 @@
   var cfg = null;
   var current = 0;
   var widgetId = null;
+  var captchaState = 'loading';
+  var captchaWanted = false;
+  var captchaScript = null;
+  var captchaTimer = null;
   var loadingTimer = null;
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -128,7 +144,7 @@
     $('#back').hidden = i === 0;
     $('#next').hidden = last;
     $('#submit').hidden = !last;
-    if (last) mountTurnstile(0);
+    if (last) startCaptcha();
     formAlert('');
     if (focus) {
       $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -183,7 +199,7 @@
     }
     if (!d.consentimiento_datos) e.consentimiento_datos = 'Necesitamos tu consentimiento para tratar los datos.';
     if (!d.consentimiento_contacto) e.consentimiento_contacto = 'Necesitamos tu autorización para contactarte.';
-    if (!d.turnstile_token) e.captcha = 'Completá la verificación anti-spam.';
+    if (!d.turnstile_token) e.captcha = CAPTCHA_ERROR[captchaState] || 'Completá la verificación anti-spam.';
     return e;
   }
 
@@ -219,22 +235,77 @@
 
   // ---------- Turnstile ----------
 
-  function mountTurnstile(tries) {
-    if (widgetId !== null || !cfg.turnstile_site_key) return;
-    if (window.turnstile && typeof window.turnstile.render === 'function') {
-      widgetId = window.turnstile.render('#turnstile', { sitekey: cfg.turnstile_site_key, language: 'es' });
-      return;
+  // El script de Cloudflare puede tardar mucho (red lenta, equipo saturado). Nunca dejamos
+  // de esperarlo: avisamos qué está pasando y ofrecemos reintentar sin perder las respuestas.
+
+  function setCaptcha(state) {
+    captchaState = state;
+    var box = $('#captcha-status');
+    if (!box) return;
+    $('#captcha-msg').textContent = CAPTCHA_STATUS[state] || '';
+    $('#captcha-retry').hidden = state !== 'slow' && state !== 'error';
+    box.hidden = !CAPTCHA_STATUS[state];
+    // El error anterior ya no corresponde al estado nuevo.
+    document.querySelector('[data-error-for="captcha"]').textContent = '';
+  }
+
+  function watchCaptcha() {
+    clearTimeout(captchaTimer);
+    captchaTimer = setTimeout(function () {
+      if (captchaState === 'loading') setCaptcha('slow');
+    }, CAPTCHA_SLOW_MS);
+  }
+
+  function loadTurnstile() {
+    if (window.turnstile) return;
+    if (captchaScript) captchaScript.remove();
+    var s = el('script', { src: TURNSTILE_JS });
+    captchaScript = s;
+    s.async = true;
+    s.onload = mountTurnstile;
+    s.onerror = function () { if (s === captchaScript) setCaptcha('error'); };
+    document.head.appendChild(s);
+  }
+
+  function mountTurnstile() {
+    if (widgetId !== null || !captchaWanted || !cfg || !cfg.turnstile_site_key) return;
+    if (!window.turnstile || typeof window.turnstile.render !== 'function') return;
+    widgetId = window.turnstile.render('#turnstile', {
+      sitekey: cfg.turnstile_site_key,
+      language: 'es',
+      callback: function () { setCaptcha('ok'); },
+      'before-interactive-callback': function () { setCaptcha('ready'); },
+      'expired-callback': function () { setCaptcha('loading'); watchCaptcha(); },
+      'timeout-callback': function () { setCaptcha('ready'); },
+      'error-callback': function () { setCaptcha('error'); return true; }
+    });
+  }
+
+  function startCaptcha() {
+    if (captchaWanted) return;
+    captchaWanted = true;
+    if (captchaState === 'error') { retryCaptcha(); return; }
+    setCaptcha('loading');
+    watchCaptcha();
+    mountTurnstile();
+  }
+
+  function retryCaptcha() {
+    setCaptcha('loading');
+    watchCaptcha();
+    if (window.turnstile) {
+      if (widgetId !== null) { window.turnstile.remove(widgetId); widgetId = null; }
+      mountTurnstile();
+    } else {
+      loadTurnstile();
     }
-    if (tries > 100) {
-      var p = document.querySelector('[data-error-for="captcha"]');
-      if (p) p.textContent = 'No cargó la verificación anti-spam. Desactivá bloqueadores para este sitio y recargá.';
-      return;
-    }
-    setTimeout(function () { mountTurnstile(tries + 1); }, 100);
   }
 
   function resetCaptcha() {
-    if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+    if (!window.turnstile || widgetId === null) return;
+    setCaptcha('loading');
+    watchCaptcha();
+    window.turnstile.reset(widgetId);
   }
 
   // ---------- Envío ----------
@@ -414,11 +485,13 @@
   }
 
   function boot() {
+    loadTurnstile();
     fetch(API_CONFIG, { headers: { Accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('config'); return r.json(); })
       .then(function (c) {
         cfg = c;
         buildSteps(c.questions);
+        $('#captcha-retry').addEventListener('click', retryCaptcha);
         applyBrand(c.brand || {});
         $('#form').hidden = false;
         showStep(0, false);

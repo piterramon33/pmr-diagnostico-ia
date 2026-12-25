@@ -7,9 +7,9 @@
     <meta name="description" content="Diagnóstico preliminar y gratuito: en 8 preguntas, dónde le puede servir la inteligencia artificial a tu pyme, con 3 oportunidades concretas y un PDF.">
     <meta name="theme-color" content="#1F3A5F">
     <link rel="icon" type="image/png" href="assets/img/logo.png">
-    <link rel="stylesheet" href="assets/css/app.css?v=2">
-    <script src="assets/js/app.js?v=3" defer></script>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <link rel="preconnect" href="https://challenges.cloudflare.com">
+    <link rel="stylesheet" href="assets/css/app.css?v=3">
+    <script src="assets/js/app.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -58,7 +58,7 @@
     <section class="wrap flow" id="diagnostico">
         <noscript><p class="alert">Esta herramienta necesita JavaScript activado.</p></noscript>
 
-        <form id="form" class="panel" novalidate hidden>
+        <form id="form" method="post" class="panel" novalidate hidden>
             <div class="stepper" aria-hidden="true">
                 <div class="stepper-bar"><span id="stepper-fill"></span></div>
                 <ol class="stepper-labels" id="stepper-labels"></ol>
@@ -136,6 +136,10 @@
     </fieldset>
 
     <div id="turnstile" class="turnstile"></div>
+    <div id="captcha-status" class="captcha-status" hidden>
+        <p id="captcha-msg" role="status"></p>
+        <button type="button" id="captcha-retry" class="btn btn-ghost" hidden>Reintentar</button>
+    </div>
     <p class="error" data-error-for="captcha"></p>
 </template>
 
