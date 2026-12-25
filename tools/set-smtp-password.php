@@ -15,7 +15,8 @@ if ($file === '' || !is_file($file)) {
     exit(1);
 }
 
-$password = rtrim((string) stream_get_contents(STDIN), "\r\n");
+// Windows puede anteponer un BOM al enviar por stdin.
+$password = preg_replace('/^\xEF\xBB\xBF/', '', rtrim((string) stream_get_contents(STDIN), "\r\n"));
 if ($password === '') {
     fwrite(STDERR, "La contraseña llegó vacía (¿está cargado el secret SMTP_PASSWORD?).\n");
     exit(1);
@@ -34,16 +35,21 @@ if ($eol === false) {
 $line = "'password'        => " . var_export($password, true) . ',';
 $out = substr($src, 0, (int) $key) . $line . substr($src, $eol);
 
-$tmp = $file . '.tmp';
-file_put_contents($tmp, $out);
-chmod($tmp, 0600);
-exec('php -l ' . escapeshellarg($tmp) . ' 2>&1', $lint, $code);
-if ($code !== 0) {
-    unlink($tmp);
+// Se valida en memoria: el hosting desactiva exec(), así que no se puede usar `php -l`.
+try {
+    token_get_all($out, TOKEN_PARSE);
+} catch (ParseError) {
     fwrite(STDERR, "El archivo resultante no es PHP válido; no se cambió nada.\n");
     exit(1);
 }
-rename($tmp, $file);
+
+$tmp = $file . '.tmp';
+umask(0077);
+if (file_put_contents($tmp, $out) !== strlen($out) || !chmod($tmp, 0600) || !rename($tmp, $file)) {
+    @unlink($tmp);
+    fwrite(STDERR, "No se pudo escribir el archivo; no se cambió nada.\n");
+    exit(1);
+}
 
 $cfg = require $file;
 echo 'Contraseña SMTP cargada (' . strlen((string) ($cfg['mail']['password'] ?? '')) . " caracteres).\n";
