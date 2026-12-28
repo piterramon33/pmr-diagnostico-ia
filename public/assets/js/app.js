@@ -14,12 +14,15 @@
   var CAPTCHA_STATUS = {
     loading: 'Cargando la verificación anti-spam…',
     slow: 'La verificación anti-spam está tardando más de lo normal. Podés esperar o reintentar: no perdés tus respuestas.',
-    error: 'No pudimos cargar la verificación anti-spam. Si usás un bloqueador, desactivalo para este sitio y reintentá: no perdés tus respuestas.'
+    error: 'No pudimos cargar la verificación anti-spam. Si usás un bloqueador, desactivalo para este sitio y reintentá: no perdés tus respuestas.',
+    ready: 'Falta un paso: tocá la casilla del recuadro de arriba para confirmar que sos una persona.',
+    ok: 'Verificación lista. Ya podés enviar el formulario.'
   };
   var CAPTCHA_ERROR = {
     loading: 'La verificación anti-spam todavía está cargando. Esperá unos segundos y volvé a probar.',
     slow: 'Falta la verificación anti-spam. Esperá a que cargue o tocá Reintentar.',
-    error: 'Falta la verificación anti-spam. Tocá Reintentar.'
+    error: 'Falta la verificación anti-spam. Tocá Reintentar.',
+    ready: 'Falta tocar la casilla de la verificación anti-spam, en el recuadro de arriba.'
   };
 
   var STEPS = [
