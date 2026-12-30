@@ -16,7 +16,7 @@
     slow: 'La verificación anti-spam está tardando más de lo normal. Podés esperar o reintentar: no perdés tus respuestas.',
     error: 'No pudimos cargar la verificación anti-spam. Si usás un bloqueador, desactivalo para este sitio y reintentá: no perdés tus respuestas.',
     ready: 'Falta un paso: tocá la casilla del recuadro de arriba para confirmar que sos una persona.',
-    ok: 'Verificación lista. Ya podés enviar el formulario.'
+    ok: 'Verificación lista. Todavía no se envió nada: para terminar, tocá el botón «Generar mi diagnóstico».'
   };
   var CAPTCHA_ERROR = {
     loading: 'La verificación anti-spam todavía está cargando. Esperá unos segundos y volvé a probar.',
@@ -517,6 +517,7 @@
       if (keys.length) {
         var step = stepOf(keys[0]);
         if (step !== current) showStep(step, true);
+        formAlert('Todavía no se envió: falta completar lo que está marcado en rojo.');
         showErrors(only(errors, fieldsOf(step)));
         return;
       }
