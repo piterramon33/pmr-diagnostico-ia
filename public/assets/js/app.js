@@ -283,6 +283,8 @@
     }, CAPTCHA_SLOW_MS);
   }
 
+  // Ojo: ningún elemento puede llamarse id="turnstile": el navegador lo expone como window.turnstile
+  // y parece que el script ya cargó, aunque haya fallado (Reintentar no hacía nada).
   function loadTurnstile() {
     if (window.turnstile) return;
     if (captchaScript) captchaScript.remove();
@@ -297,11 +299,11 @@
   function mountTurnstile() {
     if (widgetId !== null || !captchaWanted || !cfg || !cfg.turnstile_site_key) return;
     if (!window.turnstile || typeof window.turnstile.render !== 'function') return;
-    widgetId = window.turnstile.render('#turnstile', {
+    widgetId = window.turnstile.render('#captcha-box', {
       sitekey: cfg.turnstile_site_key,
       language: 'es',
       // El recuadro normal mide 300px: en celulares angostos quedaba cortado.
-      size: $('#turnstile').clientWidth < 300 ? 'compact' : 'normal',
+      size: $('#captcha-box').clientWidth < 300 ? 'compact' : 'normal',
       callback: function () { setCaptcha('ok'); },
       'before-interactive-callback': function () { setCaptcha('ready'); },
       'expired-callback': function () { setCaptcha('loading'); watchCaptcha(); },
