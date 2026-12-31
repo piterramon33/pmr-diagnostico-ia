@@ -29,7 +29,7 @@
     slow: 'La verificación anti-spam está tardando. No hace falta esperarla: completá tus datos y tocá «Generar mi diagnóstico».',
     error: 'No pudimos cargar la verificación anti-spam, pero podés seguir igual: completá tus datos y tocá «Generar mi diagnóstico».'
   };
-  var CAPTCHA_READY_SKIP = ' Si no te deja, tocá otra vez «Generar mi diagnóstico» y lo enviamos igual.';
+  var CAPTCHA_READY_SKIP = ' ¿No aparece o no te deja? Tocá «Generar mi diagnóstico» y lo enviamos igual.';
 
   var STEPS = [
     { label: 'Empresa', title: 'Contanos sobre tu empresa', fields: ['rubro', 'empleados'], extra: ['rubro_otro'] },
@@ -54,7 +54,6 @@
   var captchaScript = null;
   var captchaTimer = null;
   var captchaLate = false;   // pasaron CAPTCHA_SLOW_MS desde que se llegó al último paso
-  var captchaNagged = false; // ya se pidió tocar la casilla y se ofreció enviar igual
   var loadingTimer = null;
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -200,13 +199,14 @@
 
   function canSkipCaptcha() {
     if (!cfg.permite_sin_verificar) return false;
-    if (captchaState === 'ready') return captchaNagged;
+    if (captchaState === 'ready') return captchaLate;
     return captchaState === 'slow' || captchaState === 'error';
   }
 
-  function captchaError() {
-    var msg = CAPTCHA_ERROR[captchaState] || 'Completá la verificación anti-spam.';
-    return captchaState === 'ready' && captchaLate && cfg.permite_sin_verificar ? msg + CAPTCHA_READY_SKIP : msg;
+  function captchaText(state) {
+    var skip = cfg.permite_sin_verificar;
+    if (state === 'ready' && captchaLate && skip) return CAPTCHA_STATUS.ready + CAPTCHA_READY_SKIP;
+    return (skip && CAPTCHA_SKIP[state]) || CAPTCHA_STATUS[state] || '';
   }
 
   // Validación rápida en el navegador (el servidor vuelve a validar todo).
@@ -225,7 +225,7 @@
     }
     if (!d.consentimiento_datos) e.consentimiento_datos = 'Necesitamos tu consentimiento para tratar los datos.';
     if (!d.consentimiento_contacto) e.consentimiento_contacto = 'Necesitamos tu autorización para contactarte.';
-    if (!d.turnstile_token && !d.sin_verificar) e.captcha = captchaError();
+    if (!d.turnstile_token && !d.sin_verificar) e.captcha = CAPTCHA_ERROR[captchaState] || 'Completá la verificación anti-spam.';
     return e;
   }
 
@@ -268,7 +268,7 @@
     captchaState = state;
     var box = $('#captcha-status');
     if (!box) return;
-    $('#captcha-msg').textContent = (cfg.permite_sin_verificar && CAPTCHA_SKIP[state]) || CAPTCHA_STATUS[state] || '';
+    $('#captcha-msg').textContent = captchaText(state);
     $('#captcha-retry').hidden = state !== 'slow' && state !== 'error';
     box.hidden = !CAPTCHA_STATUS[state];
     // El error anterior ya no corresponde al estado nuevo.
@@ -280,6 +280,7 @@
     captchaTimer = setTimeout(function () {
       captchaLate = true;
       if (captchaState === 'loading') setCaptcha('slow');
+      else if (captchaState === 'ready') setCaptcha('ready'); // agrega que se puede enviar igual
     }, CAPTCHA_SLOW_MS);
   }
 
@@ -547,8 +548,6 @@
         if (step !== current) showStep(step, true);
         formAlert('Todavía no se envió: falta completar lo que está marcado en rojo.');
         showErrors(only(errors, fieldsOf(step)));
-        // Con el aviso ya a la vista, el próximo intento puede ir sin la casilla.
-        if (errors.captcha && captchaState === 'ready' && captchaLate) captchaNagged = true;
         return;
       }
       submit(data);

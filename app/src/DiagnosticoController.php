@@ -100,6 +100,11 @@ final class DiagnosticoController
             return self::error(500, 'retry', self::MSG_RETRY);
         }
 
+        if ($sinVerificar) {
+            // La marca va solo en el email: esta línea la conserva si el aviso falla.
+            $this->log("lead $leadId guardado sin verificación anti-spam");
+        }
+
         try {
             $this->notifier->notifyNewLead($leadId, $data + ['sin_verificar' => $sinVerificar], $diag);
         } catch (\Throwable $e) {
