@@ -179,7 +179,7 @@ final class EnvioSinVerificarTest extends TestCase
         $c['app']['ip_salt'] = self::SAL;
         $pub = (new App($c, dirname(__DIR__)))->publicConfig();
         $this->assertTrue($pub['permite_sin_verificar']);
-        $this->assertSame(UnverifiedGate::issueStart(self::SAL, (int) $pub['inicio']), $pub['inicio']);
+        $this->assertSame(UnverifiedGate::issueStart(self::SAL, (int) explode('.', $pub['inicio'])[0]), $pub['inicio']);
 
         $c['rate_limit']['unverified_per_day'] = 0;
         $this->assertFalse((new App($c, dirname(__DIR__)))->publicConfig()['permite_sin_verificar']);
