@@ -169,7 +169,35 @@ final class App
             $this->bookingUrl(),
             (int) ($app['max_body_bytes'] ?? 16384),
             $llm->modelName(),
+            null,
+            $this->unverifiedGate(),
         );
+    }
+
+    /** Envíos sin captcha cuando Turnstile no carga. Con rate_limit.unverified_per_day = 0 se desactiva. */
+    private function unverifiedGate(): ?UnverifiedGate
+    {
+        if (!$this->allowsUnverified()) {
+            return null;
+        }
+        $rl = $this->config('rate_limit');
+        $perIp = (int) ($rl['unverified_per_ip'] ?? 2);
+        $total = $this->unverifiedPerDay();
+        return new UnverifiedGate(
+            new RateLimiter($this->pdo(), $perIp, $perIp),
+            new RateLimiter($this->pdo(), $total, $total),
+            (string) $this->config['app']['ip_salt'],
+        );
+    }
+
+    private function unverifiedPerDay(): int
+    {
+        return (int) ($this->config('rate_limit')['unverified_per_day'] ?? 20);
+    }
+
+    private function allowsUnverified(): bool
+    {
+        return $this->unverifiedPerDay() > 0;
     }
 
     public function pdfRenderer(): PdfRenderer
@@ -220,8 +248,11 @@ final class App
         return [
             'questions'         => Questions::all(),
             'turnstile_site_key' => (string) ($this->config['turnstile']['site_key'] ?? ''),
+            // Marca de tiempo firmada (no expone la sal) y permiso para enviar si Turnstile no carga.
+            'inicio'            => UnverifiedGate::issueStart((string) ($this->config['app']['ip_salt'] ?? ''), time()),
+            'permite_sin_verificar' => $this->allowsUnverified(),
             'booking_url'       => $this->bookingUrl(),
-            'consent_version'   => (string) ($this->config['app']['consent_version'] ?? ''),
+            'consent_version'  => (string) ($this->config['app']['consent_version'] ?? ''),
             'brand'             => [
                 'name'          => (string) ($this->config['brand']['name'] ?? 'PMR-Studio'),
                 'contact_email' => (string) ($this->config['brand']['contact_email'] ?? ''),

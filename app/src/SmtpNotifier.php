@@ -35,9 +35,16 @@ final class SmtpNotifier implements Notifier
         $m->addReplyTo((string) $lead['email'], (string) $lead['nombre']);
 
         $m->isHTML(false);
-        $m->Subject = 'Nuevo lead – Diagnóstico IA: ' . ($lead['empresa'] ?: $lead['nombre']);
+        $m->Subject = self::subject($lead);
         $m->Body = self::body($leadId, $lead, $diagnosis);
         $m->send();
+    }
+
+    /** @param array<string, mixed> $lead */
+    public static function subject(array $lead): string
+    {
+        return (!empty($lead['sin_verificar']) ? '[SIN VERIFICAR] ' : '')
+            . 'Nuevo lead – Diagnóstico IA: ' . ($lead['empresa'] ?: $lead['nombre']);
     }
 
     /**
@@ -57,8 +64,13 @@ final class SmtpNotifier implements Notifier
             $diagnosis['oportunidades']
         ));
 
+        $verif = !empty($lead['sin_verificar'])
+            ? 'NO completada (no cargó en el navegador). Puede ser un cliente real o un bot: revisá los datos.'
+            : 'completada';
+
         return <<<TXT
 Lead #{$leadId}
+Verificación anti-spam: {$verif}
 
 CONTACTO
 Nombre:   {$lead['nombre']}

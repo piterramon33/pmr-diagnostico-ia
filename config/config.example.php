@@ -60,6 +60,10 @@ return [
     'rate_limit' => [
         'per_hour' => 5,
         'per_day'  => 20,
+        // Envíos sin captcha, solo para cuando Turnstile no carga en el navegador del visitante.
+        // Topes por día: por IP y para todo el sitio. unverified_per_day = 0 exige siempre el captcha.
+        'unverified_per_ip'  => 2,
+        'unverified_per_day' => 20,
     ],
 
     'mail' => [

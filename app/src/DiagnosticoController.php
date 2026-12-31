@@ -10,7 +10,8 @@ namespace Pmr\Diagnostico;
  * Orden de controles (los baratos primero, el modelo al final):
  *   1. método, tamaño y tipo de contenido
  *   2. límite de intentos por IP (se cuenta antes de cualquier llamada externa)
- *   3. captcha Turnstile
+ *   3. captcha Turnstile. Si no cargó en el navegador (sin_verificar), pasa por UnverifiedGate:
+ *      campo trampa, tiempo mínimo y topes diarios. Un token presente pero inválido se rechaza siempre.
  *   4. validación del formulario y consentimiento
  *   5. LLM + validación contra el esquema
  *   6. guardar lead (solo con consentimiento) y avisar por email (si falla, no rompe la respuesta)
@@ -33,6 +34,7 @@ final class DiagnosticoController
         private int $maxBodyBytes = 16384,
         private string $modelName = '',
         private mixed $log = null,
+        private ?UnverifiedGate $unverified = null,
     ) {
     }
 
@@ -62,7 +64,10 @@ final class DiagnosticoController
             return self::error(429, 'rate_limited', 'Hiciste varios intentos seguidos. Probá de nuevo en una hora.');
         }
 
-        if (!$this->turnstile->verify($input['turnstile_token'] ?? null, $remoteIp)) {
+        $token = $input['turnstile_token'] ?? '';
+        $sinVerificar = $this->unverified !== null && $token === '' && ($input['sin_verificar'] ?? false) === true;
+        $pasa = $sinVerificar ? $this->unverified->looksHuman($input) : $this->turnstile->verify($token, $remoteIp);
+        if (!$pasa) {
             return self::error(403, 'captcha', 'No pudimos verificar el captcha. Recargá la página y probá de nuevo.');
         }
 
@@ -74,6 +79,11 @@ final class DiagnosticoController
             ]];
         }
         $data = $v['data'];
+
+        // Después de validar, así un error de tipeo no gasta el cupo.
+        if ($sinVerificar && !$this->unverified->takeQuota($remoteIp)) {
+            return self::error(429, 'unverified_limit', 'Por hoy no podemos recibir más envíos sin la verificación anti-spam. Tocá Reintentar para completarla, o probá de nuevo mañana.');
+        }
 
         try {
             $diag = $this->diagnosis->diagnose($data);
@@ -91,7 +101,7 @@ final class DiagnosticoController
         }
 
         try {
-            $this->notifier->notifyNewLead($leadId, $data, $diag);
+            $this->notifier->notifyNewLead($leadId, $data + ['sin_verificar' => $sinVerificar], $diag);
         } catch (\Throwable $e) {
             $this->log("aviso por email fallido (lead $leadId): " . $e->getMessage());
         }
