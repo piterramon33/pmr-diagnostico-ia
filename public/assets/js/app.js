@@ -457,9 +457,9 @@
       if (keys.length) step = stepOf(keys[0]);
     }
     showStep(step, false);
-    if (res && res.fields) showErrors(res.fields);
     formAlert((res && res.message) || 'No pudimos generar el diagnóstico en este momento. Probá de nuevo en unos minutos.');
-    $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // El motivo tiene que quedar a la vista: en el celular, el aviso está lejos del inicio del formulario.
+    if (!showErrors((res && res.fields) || {})) $('#form-alert').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   // ---------- Resultado ----------
