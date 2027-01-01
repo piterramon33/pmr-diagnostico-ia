@@ -31,6 +31,12 @@
   };
   var CAPTCHA_READY_SKIP = ' ¿No aparece o no te deja? Tocá «Generar mi diagnóstico» y lo enviamos igual.';
 
+  // Tocaron el botón y solo falta la verificación: el envío queda en espera y sale solo.
+  var SEND_WAIT = {
+    ready: 'Ya casi: tocá la casilla de la verificación, arriba. Si no podés, esperá unos segundos y se envía solo.',
+    other: 'Estamos terminando la verificación. Esperá unos segundos: se envía solo, no hace falta volver a tocar.'
+  };
+
   var STEPS = [
     { label: 'Empresa', title: 'Contanos sobre tu empresa', fields: ['rubro', 'empleados'], extra: ['rubro_otro'] },
     { label: 'Hoy', title: 'Cómo trabajan hoy', fields: ['herramientas', 'proceso_repetitivo', 'horas_perdidas'], extra: [] },
@@ -53,7 +59,8 @@
   var captchaWanted = false;
   var captchaScript = null;
   var captchaTimer = null;
-  var captchaLate = false;   // pasaron CAPTCHA_SLOW_MS desde que se llegó al último paso
+  var captchaLate = false;   // pasaron CAPTCHA_SLOW_MS sin completar la verificación actual
+  var sendPending = false;   // tocaron el botón y estamos esperando la verificación
   var loadingTimer = null;
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -143,6 +150,7 @@
 
   function showStep(i, focus) {
     current = i;
+    sendPending = false;
     document.querySelectorAll('.step').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== String(i); });
     $('#step-count').textContent = 'Paso ' + (i + 1) + ' de ' + STEPS.length;
     $('#step-title').textContent = STEPS[i].title;
@@ -189,7 +197,7 @@
     var cc = document.getElementById('consentimiento_contacto');
     data.consentimiento_datos = !!(cd && cd.checked);
     data.consentimiento_contacto = !!(cc && cc.checked);
-    data.turnstile_token = (window.turnstile && widgetId !== null) ? window.turnstile.getResponse(widgetId) || '' : '';
+    data.turnstile_token = captchaToken();
     data.sin_verificar = !data.turnstile_token && canSkipCaptcha();
     data.inicio = cfg.inicio || '';
     var trap = document.getElementById('detalle_extra');
@@ -197,10 +205,17 @@
     return data;
   }
 
+  // Un fallo del script de Cloudflare no puede cortar el envío sin avisar.
+  function captchaToken() {
+    try {
+      return (window.turnstile && widgetId !== null) ? window.turnstile.getResponse(widgetId) || '' : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function canSkipCaptcha() {
-    if (!cfg.permite_sin_verificar) return false;
-    if (captchaState === 'ready') return captchaLate;
-    return captchaState === 'slow' || captchaState === 'error';
+    return !!cfg.permite_sin_verificar && (captchaLate || captchaState === 'slow' || captchaState === 'error');
   }
 
   function captchaText(state) {
@@ -249,13 +264,14 @@
       var p = document.querySelector('[data-error-for="' + k + '"]');
       if (p) { p.textContent = errors[k]; if (!first) first = p; }
     });
-    if (first) first.parentNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (first) (first.closest('.field, .question, .consent') || first).scrollIntoView({ behavior: 'smooth', block: 'center' });
     return !!first;
   }
 
-  function formAlert(msg) {
+  function formAlert(msg, waiting) {
     var a = $('#form-alert');
     a.textContent = msg || '';
+    a.className = 'alert' + (waiting ? ' waiting' : '');
     a.hidden = !msg;
   }
 
@@ -273,14 +289,17 @@
     box.hidden = !CAPTCHA_STATUS[state];
     // El error anterior ya no corresponde al estado nuevo.
     document.querySelector('[data-error-for="captcha"]').textContent = '';
+    resumeSend();
   }
 
   function watchCaptcha() {
     clearTimeout(captchaTimer);
+    captchaLate = false;
     captchaTimer = setTimeout(function () {
       captchaLate = true;
       if (captchaState === 'loading') setCaptcha('slow');
       else if (captchaState === 'ready') setCaptcha('ready'); // agrega que se puede enviar igual
+      else resumeSend();
     }, CAPTCHA_SLOW_MS);
   }
 
@@ -341,6 +360,42 @@
   }
 
   // ---------- Envío ----------
+
+  function trySend() {
+    sendPending = false;
+    formAlert('');
+    var data = collect();
+    var errors = check(data);
+    var keys = Object.keys(errors);
+    if (!keys.length) { submit(data); return; }
+    if (keys.length === 1 && keys[0] === 'captcha') {
+      showErrors({});
+      // Con la verificación caída y obligatoria no hay nada que esperar: hay que reintentar.
+      if (captchaState === 'error' || captchaState === 'slow') { formAlert(errors.captcha); return; }
+      sendPending = true;
+      showSendWait();
+      return;
+    }
+    var step = stepOf(keys[0]);
+    if (step !== current) showStep(step, true);
+    formAlert('Todavía no se envió: falta completar lo que está marcado en rojo.');
+    showErrors(only(errors, fieldsOf(step)));
+  }
+
+  function showSendWait() {
+    formAlert(SEND_WAIT[captchaState] || SEND_WAIT.other, true);
+    $('#form-alert').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // La verificación cambió de estado: si había un envío en espera, sale o se actualiza el aviso.
+  function resumeSend() {
+    if (!sendPending) return;
+    if (captchaToken() || canSkipCaptcha() || captchaState === 'error' || captchaState === 'slow') {
+      setTimeout(function () { if (sendPending) trySend(); }, 0);
+    } else {
+      showSendWait();
+    }
+  }
 
   function startLoading() {
     var i = 0;
@@ -539,18 +594,7 @@
 
     $('#form').addEventListener('submit', function (ev) {
       ev.preventDefault();
-      formAlert('');
-      var data = collect();
-      var errors = check(data);
-      var keys = Object.keys(errors);
-      if (keys.length) {
-        var step = stepOf(keys[0]);
-        if (step !== current) showStep(step, true);
-        formAlert('Todavía no se envió: falta completar lo que está marcado en rojo.');
-        showErrors(only(errors, fieldsOf(step)));
-        return;
-      }
-      submit(data);
+      trySend();
     });
 
     // Enter en un campo de texto avanza de paso en vez de enviar.

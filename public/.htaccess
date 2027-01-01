@@ -11,6 +11,10 @@ Options -Indexes
 </Files>
 
 <IfModule mod_headers.c>
+    # La página siempre se revalida: si no, el navegador puede seguir usando una versión vieja.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set X-Frame-Options "DENY"
