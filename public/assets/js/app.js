@@ -34,6 +34,7 @@
   // Tocaron el botón y solo falta la verificación: el envío queda en espera y sale solo.
   var SEND_WAIT = {
     ready: 'Ya casi: tocá la casilla de la verificación, arriba. Si no podés, esperá unos segundos y se envía solo.',
+    required: 'Ya casi: tocá la casilla de la verificación, arriba, y se envía solo.',
     other: 'Estamos terminando la verificación. Esperá unos segundos: se envía solo, no hace falta volver a tocar.'
   };
 
@@ -383,7 +384,8 @@
   }
 
   function showSendWait() {
-    formAlert(SEND_WAIT[captchaState] || SEND_WAIT.other, true);
+    var key = captchaState !== 'ready' ? 'other' : (cfg.permite_sin_verificar ? 'ready' : 'required');
+    formAlert(SEND_WAIT[key], true);
     $('#form-alert').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
