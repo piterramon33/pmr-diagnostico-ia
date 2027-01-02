@@ -53,6 +53,7 @@ El prompt aplica el marco 4D de la skill `diagnostico-ia-pyme`:
 - Límite de intentos por IP, que se cuenta **antes** del captcha y del modelo. La IP se guarda solo como hash HMAC.
 - Cloudflare Turnstile verificado en el servidor. Un token inválido, o que Cloudflare no confirma, se rechaza.
 - Si Turnstile no carga en el navegador, se puede enviar sin captcha con otros controles: campo trampa, tiempo mínimo con marca firmada y topes diarios (2 por IP y 20 en todo el sitio). El aviso por email llega marcado `[SIN VERIFICAR]`. Con `rate_limit.unverified_per_day = 0` el captcha vuelve a ser obligatorio.
+- La página registra en `storage/eventos.log` dónde se frena cada visita (paso, campos que faltan y estado del captcha). No guarda respuestas, datos de contacto, IP ni navegador, y el archivo se rota a los 500 KB.
 - Timeout en la llamada al modelo y sin reintentos automáticos del SDK.
 - El texto libre llega al modelo como **dato** (entre etiquetas). La salida se escapa siempre: `textContent` en el navegador y `htmlspecialchars` en el PDF.
 - Al modelo **no** se le envían nombre, email, teléfono ni empresa.

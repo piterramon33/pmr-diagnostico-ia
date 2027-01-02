@@ -37,6 +37,7 @@ GET  api/pdf.php?t=…    ───────────▶  PDF (Dompdf) fro
   - Per-IP rate limit, counted before the captcha and the model call. IPs are stored as HMAC hashes only.
   - Server-side Turnstile verification; invalid or unconfirmed tokens are rejected.
   - If Turnstile fails to load in the browser, visitors can submit without it, subject to a honeypot field, a signed minimum fill time and daily caps (2 per IP, 20 site-wide). Those leads are flagged `[SIN VERIFICAR]` in the email. Set `rate_limit.unverified_per_day = 0` to always require the captcha.
+  - The page reports where visitors get stuck to `storage/eventos.log` (step, missing field names, captcha state). No answers, contact details, IP or browser data; the file is rotated at 500 KB.
   - A model timeout, with no automatic SDK retries.
   - Free text is passed to the model as data, and all output is escaped.
   - Contact details are never sent to the model.
