@@ -200,6 +200,11 @@ final class App
         return $this->unverifiedPerDay() > 0;
     }
 
+    public function eventLog(): EventLog
+    {
+        return new EventLog($this->rootDir . '/storage/eventos.log');
+    }
+
     public function pdfRenderer(): PdfRenderer
     {
         return new PdfRenderer($this->config('brand'), $this->bookingUrl(), $this->rootDir . '/storage');

@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="preconnect" href="https://challenges.cloudflare.com">
     <link rel="stylesheet" href="assets/css/app.css?v=6">
-    <script src="assets/js/app.js?v=8" defer></script>
+    <script src="assets/js/app.js?v=9" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -58,6 +58,8 @@
     <section class="wrap flow" id="diagnostico">
         <noscript><p class="alert">Esta herramienta necesita JavaScript activado.</p></noscript>
 
+        <p id="form-loading" class="panel" role="status">Cargando las preguntas…</p>
+
         <form id="form" method="post" class="panel" novalidate hidden>
             <div class="stepper" aria-hidden="true">
                 <div class="stepper-bar"><span id="stepper-fill"></span></div>
@@ -85,7 +87,10 @@
 
         <section id="result" class="result" hidden aria-live="polite"></section>
 
-        <p id="boot-error" class="alert" hidden>No pudimos cargar el formulario. Recargá la página en unos minutos.</p>
+        <div id="boot-error" class="alert" role="alert" hidden>
+            <p>No pudimos cargar las preguntas. Revisá tu conexión y probá de nuevo.</p>
+            <button type="button" class="btn btn-ghost" id="boot-retry">Reintentar</button>
+        </div>
     </section>
 </main>
 
@@ -130,6 +135,7 @@
             <summary>Cómo tratamos tus datos</summary>
             <p>Responsable: <span class="js-brand">PMR-Studio</span> (<span class="js-contact">contacto en el sitio</span>). Usamos tus respuestas para generar este diagnóstico y tus datos de contacto para responderte. No los vendemos ni los cedemos a terceros con fines comerciales.</p>
             <p>Las respuestas sobre tu negocio (no tu nombre, email ni teléfono) se procesan con un proveedor de inteligencia artificial para redactar el diagnóstico.</p>
+            <p>Para mejorar la página registramos en qué paso se frena el formulario, sin tus respuestas ni datos que te identifiquen.</p>
             <p>Podés pedir el acceso, la rectificación o la supresión de tus datos escribiendo a <span class="js-contact">nuestro email de contacto</span>.</p>
             <p>El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto, conforme lo establecido en el artículo 14, inciso 3 de la Ley N° 25.326. La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
         </details>

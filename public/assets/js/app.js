@@ -8,6 +8,10 @@
 
   var API_CONFIG = 'api/preguntas.php';
   var API_DIAG = 'api/diagnostico.php';
+  var API_EVENT = 'api/evento.php';
+  var VERSION = 9; // igual que ?v= en index.html
+  var CONFIG_TIMEOUT_MS = 10000;
+  var CONFIG_TRIES = 3;
   var FETCH_TIMEOUT_MS = 70000;
   var TURNSTILE_JS = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   var CAPTCHA_SLOW_MS = 15000;
@@ -64,6 +68,9 @@
   var sendPending = false;   // tocaron el botón y estamos esperando la verificación
   var loadingTimer = null;
 
+  var openedAt = Date.now();
+  var visit = (Math.random().toString(36).slice(2) + '00000000').slice(0, 8);
+
   var $ = function (sel) { return document.querySelector(sel); };
 
   function el(tag, attrs, children) {
@@ -77,6 +84,18 @@
     }
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
+  }
+
+  // Registro técnico anónimo: en qué paso se frena el formulario. Nunca lleva respuestas ni datos personales,
+  // y si falla no afecta a la página.
+  function track(name, extra) {
+    try {
+      var ev = { evento: name, visita: visit, v: VERSION, paso: cfg ? current + 1 : 0, seg: Math.round((Date.now() - openedAt) / 1000), captcha: captchaState };
+      Object.keys(extra || {}).forEach(function (k) { ev[k] = extra[k]; });
+      var body = JSON.stringify(ev);
+      if (navigator.sendBeacon && navigator.sendBeacon(API_EVENT, new Blob([body], { type: 'application/json' }))) return;
+      fetch(API_EVENT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) { /* sin registro */ }
   }
 
   // ---------- Construcción del formulario ----------
@@ -265,7 +284,8 @@
       var p = document.querySelector('[data-error-for="' + k + '"]');
       if (p) { p.textContent = errors[k]; if (!first) first = p; }
     });
-    if (first) (first.closest('.field, .question, .consent') || first).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Se centra el mensaje y no la pregunta: las listas largas no entran en la pantalla del celular.
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return !!first;
   }
 
@@ -369,6 +389,7 @@
     var errors = check(data);
     var keys = Object.keys(errors);
     if (!keys.length) { submit(data); return; }
+    track(keys.length === 1 && keys[0] === 'captcha' ? 'espera' : 'traba', { campos: keys });
     if (keys.length === 1 && keys[0] === 'captcha') {
       showErrors({});
       // Con la verificación caída y obligatoria no hay nada que esperar: hay que reintentar.
@@ -418,9 +439,11 @@
     $('#form').hidden = true;
     $('#result').hidden = true;
     $('#loading').hidden = false;
+    track('envio');
     $('#loading').scrollIntoView({ behavior: 'smooth', block: 'center' });
     startLoading();
 
+    var status = 0;
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS) : null;
 
@@ -430,16 +453,17 @@
       body: JSON.stringify(payload),
       signal: ctrl ? ctrl.signal : undefined
     })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, message: '' }; }); })
+      .then(function (r) { status = r.status; return r.json().catch(function () { return { ok: false, message: '' }; }); })
       .then(function (res) {
         if (timer) clearTimeout(timer);
         stopLoading();
-        if (res && res.ok && isValidResult(res)) renderResult(res);
-        else backToForm(res);
+        if (res && res.ok && isValidResult(res)) { track('resultado', { estado: status }); renderResult(res); }
+        else { track('rechazo', { estado: status, campos: Object.keys((res && res.fields) || {}) }); backToForm(res); }
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
         stopLoading();
+        track('sin_conexion', { estado: status });
         backToForm({ message: 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.' });
       });
   }
@@ -573,24 +597,56 @@
     }
   }
 
+  // Con mala señal el pedido puede quedar colgado para siempre: se corta y se reintenta solo.
+  function fetchConfig() {
+    return new Promise(function (resolve, reject) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, CONFIG_TIMEOUT_MS);
+      fetch(API_CONFIG, { headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error('config'); return r.json(); })
+        .then(function (c) { clearTimeout(timer); resolve(c); }, function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+
+  function loadForm(attempt) {
+    $('#boot-error').hidden = true;
+    $('#form-loading').hidden = false;
+    $('#form-loading').textContent = attempt > 1 ? 'La conexión está lenta. Seguimos cargando las preguntas…' : 'Cargando las preguntas…';
+    fetchConfig().then(function (c) {
+      cfg = c;
+      buildSteps(c.questions);
+      $('#captcha-retry').addEventListener('click', retryCaptcha);
+      applyBrand(c.brand || {});
+      $('#form-loading').hidden = true;
+      $('#form').hidden = false;
+      showStep(0, false);
+      track('form_ok');
+    }, function () {
+      if (attempt < CONFIG_TRIES) {
+        track('form_reintento');
+        setTimeout(function () { loadForm(attempt + 1); }, 1500);
+        return;
+      }
+      track('form_error');
+      $('#form-loading').hidden = true;
+      $('#boot-error').hidden = false;
+    });
+  }
+
   function boot() {
+    window.addEventListener('error', function (ev) {
+      if (/app\.js/.test(ev.filename || '')) track('error_js', { linea: ev.lineno || 0 });
+    });
+    track('abre');
     loadTurnstile();
-    fetch(API_CONFIG, { headers: { Accept: 'application/json' } })
-      .then(function (r) { if (!r.ok) throw new Error('config'); return r.json(); })
-      .then(function (c) {
-        cfg = c;
-        buildSteps(c.questions);
-        $('#captcha-retry').addEventListener('click', retryCaptcha);
-        applyBrand(c.brand || {});
-        $('#form').hidden = false;
-        showStep(0, false);
-      })
-      .catch(function () { $('#boot-error').hidden = false; });
+    $('#boot-retry').addEventListener('click', function () { loadForm(1); });
+    loadForm(1);
 
     $('#next').addEventListener('click', function () {
       var errors = only(check(collect()), fieldsOf(current));
-      if (showErrors(errors)) return;
+      if (showErrors(errors)) { track('traba', { campos: Object.keys(errors) }); return; }
       showStep(current + 1, true);
+      track('paso');
     });
     $('#back').addEventListener('click', function () { showStep(current - 1, true); });
 
